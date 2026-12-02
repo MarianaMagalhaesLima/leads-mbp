@@ -12,7 +12,8 @@
 <style>
 *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;}
 body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;background:#f5f4f2;color:#1a1a1a;min-height:100vh;}
-.app{max-width:480px;margin:0 auto;background:#fff;height:100vh;position:relative;overflow:hidden;}
+.app{max-width:480px;margin:0 auto;background:#fff;height:100vh;position:relative;overflow:hidden;overflow:clip;}
+/* overflow:clip — ao pôr o cursor num campo de uma janela ainda a deslizar, o browser não pode empurrar a app para o lado (ecrã cinzento só com "Editar dados") */
 
 /* ── DESKTOP: lista à esquerda + ficha à direita, lado a lado (sem mudar de ecrã) ──
    Reaproveita #main-view e #ov-ficha tal como existem no telemóvel — muda só a
@@ -3183,7 +3184,7 @@ const SYNC_QUEUE_KEY='leads_sync_queue';
 // que chegue depois de uma mais recente (ex: a fila a reenviar uma cópia antiga depois de já teres fechado a lead).
 const DEV_ID=(()=>{try{let d=localStorage.getItem('dev_id');if(!d){d='d'+Date.now().toString(36)+Math.random().toString(36).slice(2,7);localStorage.setItem('dev_id',d);}return d;}catch(e){return 'd-sem-storage';}})();
 // Versão da app enviada em cada gravação: o servidor recusa gravações de versões antigas (com a falha das cópias antigas)
-const VERSAO_APP='2.3.378';
+const VERSAO_APP='2.3.379';
 // O número da versão no ecrã e no separador vem sempre daqui (antes estava escrito à mão e ficava para trás)
 (function(){const v='v'+VERSAO_APP;try{document.title='Leads MBP '+v;document.querySelectorAll('.app-version').forEach(e=>e.textContent=v+' 🔄');const b=document.getElementById('versao-btn');if(b)b.textContent='🔄 '+v;}catch(e){}})();
 function paraEnvio(lead,mud){const o={...lead,extras:{...((lead.extras&&typeof lead.extras==='object')?lead.extras:{}),_ts:lead._localTs||Date.now(),_dev:DEV_ID}};delete o._mudou;delete o._full;delete o._qver;if(mud)o._mudou=mud;o._ver=VERSAO_APP;return o;}
@@ -6105,12 +6106,16 @@ function enSecDistribuir(){
   const A=w.querySelector('.en-col-a'),B=w.querySelector('.en-col-b');if(!A||!B)return;
   const secs=EN_SECS.map(S=>document.getElementById('en-sec-'+S.k)).filter(Boolean);
   const duas=matchMedia('(min-width:900px)').matches;
+  w.dataset.vis=secs.filter(s=>s.style.display!=='none').map(s=>s.id).join(',');
+  // mover um bloco tira o cursor do campo onde se está a escrever: só se move o que está fora do sítio, e o foco volta
+  const foco=document.activeElement&&w.contains(document.activeElement)?document.activeElement:null;
+  const volta=()=>{if(foco&&document.activeElement!==foco){try{foco.focus({preventScroll:true});}catch(e){}}};
+  if(!duas){if(!(secs.every((s,i)=>A.children[i]===s)&&!B.children.length))secs.forEach(s=>A.appendChild(s));volta();return;}
   secs.forEach(s=>A.appendChild(s));
-  if(!duas)return;
   let hA=0,hB=0;
   secs.forEach(s=>{if(s.style.display==='none'){A.appendChild(s);return;}
     const col=hA<=hB?A:B;col.appendChild(s);const h=s.offsetHeight+10;if(col===A)hA+=h;else hB+=h;});
-  w.dataset.vis=secs.filter(s=>s.style.display!=='none').map(s=>s.id).join(',');
+  volta();
 }
 function enSecObsAbrir(k){
   const sec=document.getElementById('en-sec-'+k);if(!sec)return;sec.classList.remove('fechada');
@@ -9975,7 +9980,7 @@ async function criarLead(){
   pedirCriarContacto(nova);
 }
 
-function abrirImport(){document.getElementById('ov-import').classList.add('open');setTimeout(()=>{try{document.getElementById('import-colar').focus();}catch(e){}},60);}
+function abrirImport(){document.getElementById('ov-import').classList.add('open');setTimeout(()=>{try{document.getElementById('import-colar').focus({preventScroll:true});}catch(e){}},60);}
 // Um clique (ou Enter): se a caixa já tiver código, importa-o; senão lê o que copiaste e importa
 async function colarEImportar(){
   const inp=document.getElementById('import-input');
@@ -10042,25 +10047,32 @@ async function apagarTarefa(id){
 }
 function fecharImport(){document.getElementById('ov-import').classList.remove('open');document.getElementById('import-input').value='';}
 // ─── NOMES SEM ACENTO NA IMPORTAÇÃO: sugerir a correção (só grava depois de ela escolher) ───
-const NOMES_ACENTO=['António','Antónia','João','Joana','José','Josefa','Luís','Luísa','Fábio','Flávio','Flávia','André','Andreia','Inês','Mónica','Patrícia','Vítor','Gonçalo','Sérgio','Rogério','Júlio','Júlia','César','Bárbara','Ângela','Lúcia','Cláudia','Sónia','Vânia','Tânia','Márcia','Letícia','Hélder','Rúben','Mário','Márcio','Célia','Sílvia','Lígia','Natália','Emília','Glória','Félix','Tomé','Simão','Damião','Sebastião','Estêvão','Valério','Otávio','Jéssica','Verónica','Nélson','Rúben','Ivânia','Fátima','Amélia','Cecília','Conceição','Assunção','Ascensão','Mendonça','Simões','Magalhães','Guimarães','Gonçalves','Araújo','Lourenço','Brandão','Galvão','Falcão','Leitão','Romão','Paixão','Aragão','Camões','Patrício','Sá','São','Trindade','Brás','Estêvão','Agostinho','Gião','Pião','Grilo','Cortês','Tavares','Durães','Antunes','Guimarães','Macedo','Pinheiro','Mourão','Monção','Frazão','Calçada','Bettencourt','Gião','Leão','Melão','Castelão','Sebastião','Abraão','Adrião','Cipriano','Conceiçao'].filter(n=>/[^\x00-\x7f]/.test(n));
+const NOMES_ACENTO=['António','Antónia','João','Joana','José','Josefa','Luís','Luísa','Fábio','Flávio','Flávia','André','Andreia','Inês','Mónica','Patrícia','Vítor','Gonçalo','Sérgio','Rogério','Júlio','Júlia','César','Bárbara','Ângela','Lúcia','Cláudia','Sónia','Vânia','Tânia','Márcia','Letícia','Hélder','Rúben','Mário','Márcio','Célia','Sílvia','Lígia','Natália','Emília','Glória','Félix','Tomé','Simão','Damião','Sebastião','Estêvão','Valério','Otávio','Jéssica','Verónica','Nélson','Rúben','Ivânia','Fátima','Amélia','Cecília','Conceição','Assunção','Ascensão','Mendonça','Simões','Magalhães','Guimarães','Gonçalves','Araújo','Lourenço','Brandão','Galvão','Falcão','Leitão','Romão','Paixão','Aragão','Camões','Patrício','Sá','São','Trindade','Brás','Estêvão','Agostinho','Gião','Pião','Grilo','Cortês','Tavares','Durães','Antunes','Guimarães','Macedo','Pinheiro','Mourão','Monção','Frazão','Calçada','Bettencourt','Gião','Leão','Melão','Castelão','Sebastião','Abraão','Adrião','Cipriano'].filter(n=>/[^\x00-\x7f]/.test(n));
 function semAcento(t){return String(t||'').normalize('NFD').replace(/[̀-ͯ]/g,'');}
 const _NOMES_MAPA=(()=>{const m={};NOMES_ACENTO.forEach(n=>{m[semAcento(n).toLowerCase()]=n;});return m;})();
+// acentos ("Joao" → "João") e maiúsculas ("pedro fernandes" / "PEDRO FERNANDES" → "Pedro Fernandes"; de/da/do/das/dos/e em minúsculas)
 function nomeSugeridoAcentos(nome){
-  let mudou=false;
+  const PART=['de','da','do','das','dos','e','d\'','di','du','van','von'];
+  let idx=0;
   const out=String(nome||'').split(/(\s+|-)/).map(w=>{
-    if(!w.trim()||w==='-'||/[^\x00-\x7f]/.test(w))return w;
-    const c=_NOMES_MAPA[w.toLowerCase()];if(!c)return w;
-    mudou=true;
-    return w===w.toUpperCase()&&w.length>1?c.toUpperCase():c;
+    if(!w.trim()||w==='-')return w;
+    const pos=idx++;
+    let r=w;
+    if(!/[^\x00-\x7f]/.test(r)){const c=_NOMES_MAPA[r.toLowerCase()];if(c)r=(r===r.toUpperCase()&&r.length>1)?c.toUpperCase():(r===r.toLowerCase()?c.toLowerCase():c);}
+    const low=r.toLocaleLowerCase('pt-PT');
+    if(r===low||(r===r.toLocaleUpperCase('pt-PT')&&r.length>1)){
+      r=(pos>0&&PART.includes(low))?low:low.charAt(0).toLocaleUpperCase('pt-PT')+low.slice(1);
+    }
+    return r;
   }).join('');
-  return mudou&&out!==nome?out:null;
+  return out!==String(nome||'')?out:null;
 }
 function perguntarNomeAcentos(nome){
   const sug=nomeSugeridoAcentos(nome);if(!sug)return Promise.resolve(nome);
   return new Promise(res=>{
     const esc=x=>String(x).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/"/g,'&quot;');
     const ov=document.createElement('div');ov.id='nac-ov';ov.className='sr-ov';ov.style.zIndex='9999';
-    ov.innerHTML=`<div class="sr-box" style="max-width:420px;"><div style="font-size:15px;font-weight:700;">Nome sem acentos</div>
+    ov.innerHTML=`<div class="sr-box" style="max-width:420px;"><div style="font-size:15px;font-weight:700;">Corrigir o nome?</div>
       <div style="font-size:13px;margin-top:6px;">O nome veio como «${esc(nome)}». Corrigir para:</div>
       <input id="nac-in" class="sr-in" style="width:100%;margin-top:6px;" value="${esc(sug)}">
       <div style="display:flex;gap:8px;margin-top:12px;"><button class="btn" style="flex:1;background:#1a1a1a;color:#fff;border-color:#1a1a1a;" id="nac-sim">Sim, corrigir</button><button class="btn" style="flex:1;" id="nac-nao">Não, manter</button></div></div>`;
