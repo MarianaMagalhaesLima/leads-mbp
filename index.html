@@ -672,7 +672,7 @@ body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;backgrou
     </div>
     <div class="ffield"><label class="flabel" id="fs-previsao-label">Previsão de entrega *</label><input type="date" class="finput" id="fs-previsao"></div>
     <div class="ffield"><label class="flabel">Tipo de cliente</label><select class="finput" id="fs-tipo-cliente" onchange="renderFsFrota()"><option value="">— Selecionar —</option><option>Particular</option><option>Empresa</option><option>Empresa - DECLARAÇÃO COLABORADOR</option><option>ENI</option><option>Sócio de Empresa</option></select></div>
-    <div class="ffield" id="fs-titular-wrap"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px;"><label class="flabel" style="margin:0;">Fica em nome de</label><span style="display:flex;gap:6px;"><button type="button" class="btn sm" onclick="titularIgualCliente('fs',null,'cliente')">👤 Cliente</button><button type="button" class="btn sm" onclick="titularIgualCliente('fs',null,'empresa')">🏢 Empresa</button></span></div>
+    <div class="ffield" id="fs-titular-wrap"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px;"><label class="flabel" style="margin:0;">Fica em nome de</label><span id="fs-titular-btns" style="display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end;"></span></div>
       <div style="display:grid;grid-template-columns:2fr 1fr;gap:8px;margin-top:6px;"><input class="finput" style="margin:0;" id="fs-titular-nome" placeholder="Nome / empresa"><input class="finput" style="margin:0;" id="fs-titular-nif" inputmode="numeric" placeholder="NIF / NIPC"></div></div>
     <div class="ffield" id="fs-utilizador-wrap" style="display:none;"><label class="flabel">Quem andava com o carro</label><input class="finput" id="fs-utilizador" placeholder="Nome do colega"></div>
     <div class="ffield" id="fs-pag-wrap" style="display:none;background:#f3eefb;border-radius:10px;padding:.65rem .75rem;">
@@ -1912,6 +1912,12 @@ function formatTelDisplay(tel){
 
 // ─── TEMPLATES ───────────────────────────────────────────────────────────────
 const TMPLS_WA_PT=[
+  {label:'2.ª tentativa — Bom dia', body:`Bom dia,\n\nTentei novamente entrar em contacto a propósito do seu pedido de informação Mercedes-Benz. Continuo disponível para esclarecer qualquer dúvida e preparar uma proposta personalizada. Fico a aguardar o seu contacto, quando lhe for conveniente.\n\nMariana Magalhães | Mercedes-Benz - Sociedade Comercial C. Santos`},
+  {label:'2.ª tentativa — Boa tarde', body:`Boa tarde,\n\nTentei novamente entrar em contacto a propósito do seu pedido de informação Mercedes-Benz. Continuo disponível para esclarecer qualquer dúvida e preparar uma proposta personalizada. Fico a aguardar o seu contacto, quando lhe for conveniente.\n\nMariana Magalhães | Mercedes-Benz - Sociedade Comercial C. Santos`},
+  {label:'Ficou de me ligar — Bom dia', body:`Bom dia,\n\nComo ficou combinado que entraria em contacto quando lhe fosse conveniente, deixo apenas esta mensagem para lembrar que continuo disponível para ajudar no que precisar. Fico a aguardar o seu contacto, quando for oportuno.\n\nMariana Magalhães | Mercedes-Benz - Sociedade Comercial C. Santos`},
+  {label:'Ficou de me ligar — Boa tarde', body:`Boa tarde,\n\nComo ficou combinado que entraria em contacto quando lhe fosse conveniente, deixo apenas esta mensagem para lembrar que continuo disponível para ajudar no que precisar. Fico a aguardar o seu contacto, quando for oportuno.\n\nMariana Magalhães | Mercedes-Benz - Sociedade Comercial C. Santos`},
+  {label:'Última mensagem — Bom dia', body:`Bom dia,\n\nUma vez que não foi possível falarmos, vou dar o seu pedido de informação por concluído. Se mais tarde quiser retomar o assunto, poderá contar comigo. Obrigada pela atenção.\n\nMariana Magalhães | Mercedes-Benz - Sociedade Comercial C. Santos`},
+  {label:'Última mensagem — Boa tarde', body:`Boa tarde,\n\nUma vez que não foi possível falarmos, vou dar o seu pedido de informação por concluído. Se mais tarde quiser retomar o assunto, poderá contar comigo. Obrigada pela atenção.\n\nMariana Magalhães | Mercedes-Benz - Sociedade Comercial C. Santos`},
   {label:'1.º Contacto — Bom dia', body:`Bom dia,\n\nO meu nome é Mariana Magalhães e sou consultora comercial Mercedes-Benz na Sociedade Comercial C. Santos.\nEntrei em contacto porque recebi o seu interesse num dos nossos modelos e gostaria de me colocar à sua disposição para ajudar no que precisar — seja esclarecer dúvidas, apresentar opções ou agendar uma visita ao stand.\nCom os melhores cumprimentos,\nMariana Magalhães | Mercedes-Benz - Sociedade Comercial C. Santos`},
   {label:'1.º Contacto — Boa tarde', body:`Boa tarde,\n\nO meu nome é Mariana Magalhães e sou consultora comercial Mercedes-Benz na Sociedade Comercial C. Santos.\nEntrei em contacto porque recebi o seu interesse num dos nossos modelos e gostaria de me colocar à sua disposição para ajudar no que precisar — seja esclarecer dúvidas, apresentar opções ou agendar uma visita ao stand.\nCom os melhores cumprimentos,\nMariana Magalhães | Mercedes-Benz - Sociedade Comercial C. Santos`},
   {label:'Não atendeu — Bom dia', body:`Bom dia. Tentei telefonar-lhe mas não consegui. Encontro-me disponível para falar quando for mais conveniente.\nMariana Magalhães | Mercedes-Benz - Sociedade Comercial C. Santos`},
@@ -1932,8 +1938,8 @@ const TMPLS_WA_PT=[
   {label:'Envio de contactos — Boa tarde', body:`Boa tarde,\n\nTal como combinado, seguem os meus contactos:\n\nMariana Magalhães | Mercedes-Benz - Sociedade Comercial C. Santos\nTelemóvel: 918 080 238\nEmail: mariana.magalhaes@soccsantos.pt\n\nFico à disposição para o que precisar.`},
   {label:'Mantém o interesse? — Bom dia', body:`Bom dia. No seguimento das tentativas de contacto, venho por este meio questionar se o interesse no automóvel se mantém e se poderei ajudar com alguma questão. Obrigada.\nMariana Magalhães | Sociedade Comercial C. Santos - Mercedes-Benz`},
   {label:'Mantém o interesse? — Boa tarde', body:`Boa tarde. No seguimento das tentativas de contacto, venho por este meio questionar se o interesse no automóvel se mantém e se poderei ajudar com alguma questão. Obrigada.\nMariana Magalhães | Sociedade Comercial C. Santos - Mercedes-Benz`},
-  {label:'Fotografias retoma — Bom dia', body:`Bom dia,\n\nPara podermos avaliar a sua viatura para retoma, peço-lhe que me envie:\n\nFotografias:\n• Exterior\n• Interior\n• Painel de instrumentos com a viatura ligada e a quilometragem visível\n• Documento Único Automóvel (frente e verso)\n\nInformações:\n• A viatura tem dois comandos de chave, ambos a funcionar corretamente?\n• Existe alguma avaria, dano ou material em falta?\n• Existe algum serviço de manutenção pendente?\n• Se se tratar de um automóvel 100% elétrico ou híbrido plug-in: tem IVA discriminado?\n\nObrigada.\nMariana Magalhães | Mercedes-Benz - Sociedade Comercial C. Santos`},
-  {label:'Fotografias retoma — Boa tarde', body:`Boa tarde,\n\nPara podermos avaliar a sua viatura para retoma, peço-lhe que me envie:\n\nFotografias:\n• Exterior\n• Interior\n• Painel de instrumentos com a viatura ligada e a quilometragem visível\n• Documento Único Automóvel (frente e verso)\n\nInformações:\n• A viatura tem dois comandos de chave, ambos a funcionar corretamente?\n• Existe alguma avaria, dano ou material em falta?\n• Existe algum serviço de manutenção pendente?\n• Se se tratar de um automóvel 100% elétrico ou híbrido plug-in: tem IVA discriminado?\n\nObrigada.\nMariana Magalhães | Mercedes-Benz - Sociedade Comercial C. Santos`},
+  {label:'Fotografias retoma — Bom dia', body:`Bom dia,\n\nPara podermos avaliar a sua viatura para retoma, peço-lhe que me envie:\n• Fotografias do exterior e do interior\n• Fotografia do painel de instrumentos com a viatura ligada e a quilometragem visível\n• Documento Único Automóvel (frente e verso)\n\nSe se tratar de um automóvel 100% elétrico ou híbrido plug-in, indique-me também se tem IVA discriminado.\n\nA avaliação é feita no pressuposto das seguintes condições:\n• Dois comandos de chave em pleno funcionamento\n• Manuais da viatura\n• Cabos de carregamento originais (em automóveis 100% elétricos ou híbridos plug-in)\n• Manutenção em dia, sem serviços pendentes\n• Ausência de avarias, danos ou material em falta\n\nSe alguma destas condições não se verificar, peço-lhe que me informe, para que o valor de retoma seja o correto. Na falta de informação em contrário, é isto que assumimos na avaliação.\n\nObrigada.\nMariana Magalhães | Mercedes-Benz - Sociedade Comercial C. Santos`},
+  {label:'Fotografias retoma — Boa tarde', body:`Boa tarde,\n\nPara podermos avaliar a sua viatura para retoma, peço-lhe que me envie:\n• Fotografias do exterior e do interior\n• Fotografia do painel de instrumentos com a viatura ligada e a quilometragem visível\n• Documento Único Automóvel (frente e verso)\n\nSe se tratar de um automóvel 100% elétrico ou híbrido plug-in, indique-me também se tem IVA discriminado.\n\nA avaliação é feita no pressuposto das seguintes condições:\n• Dois comandos de chave em pleno funcionamento\n• Manuais da viatura\n• Cabos de carregamento originais (em automóveis 100% elétricos ou híbridos plug-in)\n• Manutenção em dia, sem serviços pendentes\n• Ausência de avarias, danos ou material em falta\n\nSe alguma destas condições não se verificar, peço-lhe que me informe, para que o valor de retoma seja o correto. Na falta de informação em contrário, é isto que assumimos na avaliação.\n\nObrigada.\nMariana Magalhães | Mercedes-Benz - Sociedade Comercial C. Santos`},
   {label:'Pedido de informações — Bom dia', body:`Bom dia,\n\nPara lhe preparar uma proposta ajustada, preciso de algumas informações:\n\n1. A viatura será adquirida em nome particular, em nome de uma empresa ou em nome particular do sócio de uma empresa?\nSe for em nome de uma empresa ou em nome particular de sócio de empresa, peço-lhe que me indique:\n• NIPC\n• Quantas viaturas existem (ligeiros de passageiros de qualquer marca e/ou ligeiros de mercadorias Mercedes-Benz), em nome da empresa e/ou dos sócios da mesma?\n• A empresa tem algum CAE de rent-a-car ou comércio automóvel?\n\n2. Pretende pagamento a pronto ou financiamento?\nSe for financiamento, indique-me, por favor, a modalidade que prefere, o prazo e o valor de entrada inicial que tem em mente.\n\n3. Existe alguma viatura de retoma para entrar no negócio? Se sim, para podermos avaliá-la, peço-lhe que me envie:\n\nFotografias:\n• Exterior\n• Interior\n• Painel de instrumentos com a viatura ligada e a quilometragem visível\n• Documento Único Automóvel (frente e verso)\n\nInformações:\n• A viatura tem dois comandos de chave, ambos a funcionar corretamente?\n• Existe alguma avaria, dano ou material em falta?\n• Existe algum serviço de manutenção pendente?\n• Se se tratar de um automóvel 100% elétrico ou híbrido plug-in: tem IVA discriminado?\n\nObrigada.\nMariana Magalhães | Mercedes-Benz - Sociedade Comercial C. Santos`},
   {label:'Pedido de informações — Boa tarde', body:`Boa tarde,\n\nPara lhe preparar uma proposta ajustada, preciso de algumas informações:\n\n1. A viatura será adquirida em nome particular, em nome de uma empresa ou em nome particular do sócio de uma empresa?\nSe for em nome de uma empresa ou em nome particular de sócio de empresa, peço-lhe que me indique:\n• NIPC\n• Quantas viaturas existem (ligeiros de passageiros de qualquer marca e/ou ligeiros de mercadorias Mercedes-Benz), em nome da empresa e/ou dos sócios da mesma?\n• A empresa tem algum CAE de rent-a-car ou comércio automóvel?\n\n2. Pretende pagamento a pronto ou financiamento?\nSe for financiamento, indique-me, por favor, a modalidade que prefere, o prazo e o valor de entrada inicial que tem em mente.\n\n3. Existe alguma viatura de retoma para entrar no negócio? Se sim, para podermos avaliá-la, peço-lhe que me envie:\n\nFotografias:\n• Exterior\n• Interior\n• Painel de instrumentos com a viatura ligada e a quilometragem visível\n• Documento Único Automóvel (frente e verso)\n\nInformações:\n• A viatura tem dois comandos de chave, ambos a funcionar corretamente?\n• Existe alguma avaria, dano ou material em falta?\n• Existe algum serviço de manutenção pendente?\n• Se se tratar de um automóvel 100% elétrico ou híbrido plug-in: tem IVA discriminado?\n\nObrigada.\nMariana Magalhães | Mercedes-Benz - Sociedade Comercial C. Santos`},
 ];
@@ -2125,6 +2131,12 @@ function preencherConfTD(tmpl){
 
 // EN templates — placeholders (to be filled in later)
 const TMPLS_WA_EN=[
+  {label:'2nd attempt — Good morning', body:`Good morning,\n\nI tried to reach you again regarding your Mercedes-Benz enquiry. I remain available to answer any questions and to prepare a personalised quote. I look forward to hearing from you whenever it suits you.\n\nMariana Magalhães | Mercedes-Benz - Sociedade Comercial C. Santos`},
+  {label:'2nd attempt — Good afternoon', body:`Good afternoon,\n\nI tried to reach you again regarding your Mercedes-Benz enquiry. I remain available to answer any questions and to prepare a personalised quote. I look forward to hearing from you whenever it suits you.\n\nMariana Magalhães | Mercedes-Benz - Sociedade Comercial C. Santos`},
+  {label:'Said they would call — Good morning', body:`Good morning,\n\nAs we agreed you would get in touch whenever convenient, I am just sending this message as a reminder that I remain available to help with anything you may need. I look forward to hearing from you when the time is right.\n\nMariana Magalhães | Mercedes-Benz - Sociedade Comercial C. Santos`},
+  {label:'Said they would call — Good afternoon', body:`Good afternoon,\n\nAs we agreed you would get in touch whenever convenient, I am just sending this message as a reminder that I remain available to help with anything you may need. I look forward to hearing from you when the time is right.\n\nMariana Magalhães | Mercedes-Benz - Sociedade Comercial C. Santos`},
+  {label:'Last message — Good morning', body:`Good morning,\n\nAs we have not been able to speak, I will consider your enquiry closed for now. Should you wish to pick things up again in the future, I will be happy to help. Thank you for your time.\n\nMariana Magalhães | Mercedes-Benz - Sociedade Comercial C. Santos`},
+  {label:'Last message — Good afternoon', body:`Good afternoon,\n\nAs we have not been able to speak, I will consider your enquiry closed for now. Should you wish to pick things up again in the future, I will be happy to help. Thank you for your time.\n\nMariana Magalhães | Mercedes-Benz - Sociedade Comercial C. Santos`},
   {label:'1st Contact — Good morning', body:`Good morning,\nMy name is Mariana Magalhães and I am a Mercedes-Benz sales consultant at Sociedade Comercial C. Santos.\nI am reaching out because I received your interest in one of our models and would be happy to assist you — whether that is answering questions, presenting options, or scheduling a visit to our showroom.\nBest regards,\nMariana Magalhães | Mercedes-Benz - Sociedade Comercial C. Santos`},
   {label:'1st Contact — Good afternoon', body:`Good afternoon,\nMy name is Mariana Magalhães and I am a Mercedes-Benz sales consultant at Sociedade Comercial C. Santos.\nI am reaching out because I received your interest in one of our models and would be happy to assist you — whether that is answering questions, presenting options, or scheduling a visit to our showroom.\nBest regards,\nMariana Magalhães | Mercedes-Benz - Sociedade Comercial C. Santos`},
   {label:'No answer — Good morning', body:`Good morning. I tried to reach you by phone but was unable to connect. I am available to speak at your convenience.\nMariana Magalhães | Mercedes-Benz - Sociedade Comercial C. Santos`},
@@ -2145,13 +2157,19 @@ const TMPLS_WA_EN=[
   {label:'My contact details — Good afternoon', body:`Good afternoon,\n\nAs agreed, please find my contact details below:\n\nMariana Magalhães | Mercedes-Benz - Sociedade Comercial C. Santos\nMobile: +351 918 080 238\nEmail: mariana.magalhaes@soccsantos.pt\n\nI remain at your disposal.`},
   {label:'Still interested? — Good morning', body:`Good morning. Following my previous attempts to reach you, I would like to ask whether you are still interested in the vehicle and whether I can help with anything. Thank you.\nMariana Magalhães | Sociedade Comercial C. Santos - Mercedes-Benz`},
   {label:'Still interested? — Good afternoon', body:`Good afternoon. Following my previous attempts to reach you, I would like to ask whether you are still interested in the vehicle and whether I can help with anything. Thank you.\nMariana Magalhães | Sociedade Comercial C. Santos - Mercedes-Benz`},
-  {label:'Trade-in photos — Good morning', body:`Good morning,\n\nSo that we can evaluate your vehicle as a trade-in, could you please send me:\n\nPhotos:\n• Exterior\n• Interior\n• Instrument panel with the vehicle switched on and the mileage visible\n• Vehicle registration document (Documento Único Automóvel), front and back\n\nInformation:\n• Does the vehicle have two key remotes, both working properly?\n• Is there any fault, damage or missing equipment?\n• Is any maintenance service pending?\n• If it is a 100% electric car or a plug-in hybrid: is VAT itemised (IVA discriminado)?\n\nThank you.\nMariana Magalhães | Mercedes-Benz - Sociedade Comercial C. Santos`},
-  {label:'Trade-in photos — Good afternoon', body:`Good afternoon,\n\nSo that we can evaluate your vehicle as a trade-in, could you please send me:\n\nPhotos:\n• Exterior\n• Interior\n• Instrument panel with the vehicle switched on and the mileage visible\n• Vehicle registration document (Documento Único Automóvel), front and back\n\nInformation:\n• Does the vehicle have two key remotes, both working properly?\n• Is there any fault, damage or missing equipment?\n• Is any maintenance service pending?\n• If it is a 100% electric car or a plug-in hybrid: is VAT itemised (IVA discriminado)?\n\nThank you.\nMariana Magalhães | Mercedes-Benz - Sociedade Comercial C. Santos`},
+  {label:'Trade-in photos — Good morning', body:`Good morning,\n\nSo that we can evaluate your vehicle as a trade-in, could you please send me:\n• Photos of the exterior and interior\n• A photo of the instrument panel with the vehicle switched on and the mileage visible\n• Vehicle registration document (Documento Único Automóvel), front and back\n\nIf it is a 100% electric car or a plug-in hybrid, please also let me know whether VAT is itemised (IVA discriminado).\n\nThe valuation is based on the following conditions:\n• Two key remotes in full working order\n• Owner's manuals\n• Original charging cables (for 100% electric cars or plug-in hybrids)\n• Up-to-date maintenance, with no services pending\n• No faults, damage or missing equipment\n\nIf any of these conditions does not apply, please let me know so that the trade-in value is correct. Unless we are told otherwise, this is what we assume in the valuation.\n\nThank you.\nMariana Magalhães | Mercedes-Benz - Sociedade Comercial C. Santos`},
+  {label:'Trade-in photos — Good afternoon', body:`Good afternoon,\n\nSo that we can evaluate your vehicle as a trade-in, could you please send me:\n• Photos of the exterior and interior\n• A photo of the instrument panel with the vehicle switched on and the mileage visible\n• Vehicle registration document (Documento Único Automóvel), front and back\n\nIf it is a 100% electric car or a plug-in hybrid, please also let me know whether VAT is itemised (IVA discriminado).\n\nThe valuation is based on the following conditions:\n• Two key remotes in full working order\n• Owner's manuals\n• Original charging cables (for 100% electric cars or plug-in hybrids)\n• Up-to-date maintenance, with no services pending\n• No faults, damage or missing equipment\n\nIf any of these conditions does not apply, please let me know so that the trade-in value is correct. Unless we are told otherwise, this is what we assume in the valuation.\n\nThank you.\nMariana Magalhães | Mercedes-Benz - Sociedade Comercial C. Santos`},
   {label:'Information request — Good morning', body:`Good morning,\n\nIn order to prepare a proposal tailored to your needs, I would need a few details:\n\n1. Will the vehicle be purchased privately, through a company, or privately by a partner of a company?\nIf it is through a company or by a company partner, could you please let me know:\n• The company's VAT number (NIPC)\n• How many vehicles (passenger cars of any brand and/or Mercedes-Benz light commercial vehicles) are registered to the company and/or its partners?\n• Does the company have a rent-a-car or car dealership activity code (CAE)?\n\n2. Would you prefer to pay upfront or to finance the vehicle?\nIf you choose financing, please let me know your preferred type of financing, the term and the down payment you have in mind.\n\n3. Do you have a vehicle you would like to trade in as part of the deal? If so, so that we can assess it, please send me:\n\nPhotos:\n• Exterior\n• Interior\n• Instrument cluster with the engine running and the mileage visible\n• Vehicle registration document (front and back)\n\nDetails:\n• Does the vehicle have two keys, both in good working order?\n• Are there any faults, damage or missing items?\n• Is any maintenance service due?\n• If it is a fully electric or plug-in hybrid vehicle: is VAT itemised on the invoice?\n\nThank you.\nMariana Magalhães | Mercedes-Benz - Sociedade Comercial C. Santos`},
   {label:'Information request — Good afternoon', body:`Good afternoon,\n\nIn order to prepare a proposal tailored to your needs, I would need a few details:\n\n1. Will the vehicle be purchased privately, through a company, or privately by a partner of a company?\nIf it is through a company or by a company partner, could you please let me know:\n• The company's VAT number (NIPC)\n• How many vehicles (passenger cars of any brand and/or Mercedes-Benz light commercial vehicles) are registered to the company and/or its partners?\n• Does the company have a rent-a-car or car dealership activity code (CAE)?\n\n2. Would you prefer to pay upfront or to finance the vehicle?\nIf you choose financing, please let me know your preferred type of financing, the term and the down payment you have in mind.\n\n3. Do you have a vehicle you would like to trade in as part of the deal? If so, so that we can assess it, please send me:\n\nPhotos:\n• Exterior\n• Interior\n• Instrument cluster with the engine running and the mileage visible\n• Vehicle registration document (front and back)\n\nDetails:\n• Does the vehicle have two keys, both in good working order?\n• Are there any faults, damage or missing items?\n• Is any maintenance service due?\n• If it is a fully electric or plug-in hybrid vehicle: is VAT itemised on the invoice?\n\nThank you.\nMariana Magalhães | Mercedes-Benz - Sociedade Comercial C. Santos`},
 ];
 
 const TMPLS_EMAIL_PT=[
+  {label:'2.ª tentativa — Bom dia', subject:'Pedido de informação Mercedes-Benz', body:`Bom dia,\n\nTentei novamente entrar em contacto a propósito do seu pedido de informação Mercedes-Benz. Continuo disponível para esclarecer qualquer dúvida e preparar uma proposta personalizada. Fico a aguardar o seu contacto, quando lhe for conveniente.`},
+  {label:'2.ª tentativa — Boa tarde', subject:'Pedido de informação Mercedes-Benz', body:`Boa tarde,\n\nTentei novamente entrar em contacto a propósito do seu pedido de informação Mercedes-Benz. Continuo disponível para esclarecer qualquer dúvida e preparar uma proposta personalizada. Fico a aguardar o seu contacto, quando lhe for conveniente.`},
+  {label:'Ficou de me ligar — Bom dia', subject:'Pedido de informação Mercedes-Benz', body:`Bom dia,\n\nComo ficou combinado que entraria em contacto quando lhe fosse conveniente, deixo apenas esta mensagem para lembrar que continuo disponível para ajudar no que precisar. Fico a aguardar o seu contacto, quando for oportuno.`},
+  {label:'Ficou de me ligar — Boa tarde', subject:'Pedido de informação Mercedes-Benz', body:`Boa tarde,\n\nComo ficou combinado que entraria em contacto quando lhe fosse conveniente, deixo apenas esta mensagem para lembrar que continuo disponível para ajudar no que precisar. Fico a aguardar o seu contacto, quando for oportuno.`},
+  {label:'Última mensagem — Bom dia', subject:'Pedido de informação Mercedes-Benz', body:`Bom dia,\n\nUma vez que não foi possível falarmos, vou dar o seu pedido de informação por concluído. Se mais tarde quiser retomar o assunto, poderá contar comigo. Obrigada pela atenção.`},
+  {label:'Última mensagem — Boa tarde', subject:'Pedido de informação Mercedes-Benz', body:`Boa tarde,\n\nUma vez que não foi possível falarmos, vou dar o seu pedido de informação por concluído. Se mais tarde quiser retomar o assunto, poderá contar comigo. Obrigada pela atenção.`},
   {label:'Apresentação — Bom dia', subject:'Mercedes-Benz | Sociedade Comercial C. Santos – Mariana Magalhães', body:`Bom dia,\n\nTentei entrar em contacto por telefone mas não consegui estabelecer ligação, pelo que aproveito para me apresentar por esta via.\nO meu nome é Mariana Magalhães e sou consultora comercial Mercedes-Benz na Sociedade Comercial C. Santos. Recebi o seu interesse num dos nossos modelos e gostaria de me colocar à sua disposição para ajudar no que precisar — seja esclarecer dúvidas, apresentar opções ou agendar uma visita ao stand.\nPode contactar-me a qualquer momento por resposta a este email ou diretamente pelo 918 080 238.\nObrigada.`},
   {label:'Apresentação — Boa tarde', subject:'Mercedes-Benz | Sociedade Comercial C. Santos – Mariana Magalhães', body:`Boa tarde,\n\nTentei entrar em contacto por telefone mas não consegui estabelecer ligação, pelo que aproveito para me apresentar por esta via.\nO meu nome é Mariana Magalhães e sou consultora comercial Mercedes-Benz na Sociedade Comercial C. Santos. Recebi o seu interesse num dos nossos modelos e gostaria de me colocar à sua disposição para ajudar no que precisar — seja esclarecer dúvidas, apresentar opções ou agendar uma visita ao stand.\nPode contactar-me a qualquer momento por resposta a este email ou diretamente pelo 918 080 238.\nObrigada.`},
   {label:'N.º incorreto — Bom dia', subject:'Mercedes-Benz | Sociedade Comercial C. Santos – Mariana Magalhães', body:`Bom dia,\n\nO meu nome é Mariana Magalhães e sou consultora comercial Mercedes-Benz na Sociedade Comercial C. Santos. Tentei entrar em contacto por telefone a propósito do seu interesse num dos nossos modelos, mas o número que temos em sistema não está correto.\nCaso pretenda, pode responder a este email ou contactar-me diretamente através do 918 080 238 — terei todo o gosto em ajudar e dar seguimento ao seu pedido.\nObrigada.`},
@@ -2182,13 +2200,19 @@ Fico à sua inteira disposição para qualquer questão que surja — seja sobre
 Obrigada.`},
   {label:'Último contacto — Bom dia', subject:'Mercedes-Benz | Sociedade Comercial C. Santos – Mariana Magalhães', body:`Bom dia,\n\nUma vez que não obtive qualquer resposta ao email infra, reencaminho o mesmo e pergunto se poderei ajudar em alguma questão.\n\nPor favor, não hesite em contactar-me.\n\nMuito obrigada.`},
   {label:'Último contacto — Boa tarde', subject:'Mercedes-Benz | Sociedade Comercial C. Santos – Mariana Magalhães', body:`Boa tarde,\n\nUma vez que não obtive qualquer resposta ao email infra, reencaminho o mesmo e pergunto se poderei ajudar em alguma questão.\n\nPor favor, não hesite em contactar-me.\n\nMuito obrigada.`},
-  {label:'Fotografias retoma — Bom dia', subject:'Avaliação de retoma — fotografias e informações', body:`Bom dia,\n\nPara podermos avaliar a sua viatura para retoma, peço-lhe que me envie:\n\nFotografias:\n• Exterior\n• Interior\n• Painel de instrumentos com a viatura ligada e a quilometragem visível\n• Documento Único Automóvel (frente e verso)\n\nInformações:\n• A viatura tem dois comandos de chave, ambos a funcionar corretamente?\n• Existe alguma avaria, dano ou material em falta?\n• Existe algum serviço de manutenção pendente?\n• Se se tratar de um automóvel 100% elétrico ou híbrido plug-in: tem IVA discriminado?\n\nObrigada.`},
-  {label:'Fotografias retoma — Boa tarde', subject:'Avaliação de retoma — fotografias e informações', body:`Boa tarde,\n\nPara podermos avaliar a sua viatura para retoma, peço-lhe que me envie:\n\nFotografias:\n• Exterior\n• Interior\n• Painel de instrumentos com a viatura ligada e a quilometragem visível\n• Documento Único Automóvel (frente e verso)\n\nInformações:\n• A viatura tem dois comandos de chave, ambos a funcionar corretamente?\n• Existe alguma avaria, dano ou material em falta?\n• Existe algum serviço de manutenção pendente?\n• Se se tratar de um automóvel 100% elétrico ou híbrido plug-in: tem IVA discriminado?\n\nObrigada.`},
+  {label:'Fotografias retoma — Bom dia', subject:'Avaliação de retoma — fotografias e informações', body:`Bom dia,\n\nPara podermos avaliar a sua viatura para retoma, peço-lhe que me envie:\n• Fotografias do exterior e do interior\n• Fotografia do painel de instrumentos com a viatura ligada e a quilometragem visível\n• Documento Único Automóvel (frente e verso)\n\nSe se tratar de um automóvel 100% elétrico ou híbrido plug-in, indique-me também se tem IVA discriminado.\n\nA avaliação é feita no pressuposto das seguintes condições:\n• Dois comandos de chave em pleno funcionamento\n• Manuais da viatura\n• Cabos de carregamento originais (em automóveis 100% elétricos ou híbridos plug-in)\n• Manutenção em dia, sem serviços pendentes\n• Ausência de avarias, danos ou material em falta\n\nSe alguma destas condições não se verificar, peço-lhe que me informe, para que o valor de retoma seja o correto. Na falta de informação em contrário, é isto que assumimos na avaliação.\n\nObrigada.`},
+  {label:'Fotografias retoma — Boa tarde', subject:'Avaliação de retoma — fotografias e informações', body:`Boa tarde,\n\nPara podermos avaliar a sua viatura para retoma, peço-lhe que me envie:\n• Fotografias do exterior e do interior\n• Fotografia do painel de instrumentos com a viatura ligada e a quilometragem visível\n• Documento Único Automóvel (frente e verso)\n\nSe se tratar de um automóvel 100% elétrico ou híbrido plug-in, indique-me também se tem IVA discriminado.\n\nA avaliação é feita no pressuposto das seguintes condições:\n• Dois comandos de chave em pleno funcionamento\n• Manuais da viatura\n• Cabos de carregamento originais (em automóveis 100% elétricos ou híbridos plug-in)\n• Manutenção em dia, sem serviços pendentes\n• Ausência de avarias, danos ou material em falta\n\nSe alguma destas condições não se verificar, peço-lhe que me informe, para que o valor de retoma seja o correto. Na falta de informação em contrário, é isto que assumimos na avaliação.\n\nObrigada.`},
   {label:'Pedido de informações — Bom dia', subject:'Pedido de informações para proposta', body:`Bom dia,\n\nPara lhe preparar uma proposta ajustada, preciso de algumas informações:\n\n1. A viatura será adquirida em nome particular, em nome de uma empresa ou em nome particular do sócio de uma empresa?\nSe for em nome de uma empresa ou em nome particular de sócio de empresa, peço-lhe que me indique:\n• NIPC\n• Quantas viaturas existem (ligeiros de passageiros de qualquer marca e/ou ligeiros de mercadorias Mercedes-Benz), em nome da empresa e/ou dos sócios da mesma?\n• A empresa tem algum CAE de rent-a-car ou comércio automóvel?\n\n2. Pretende pagamento a pronto ou financiamento?\nSe for financiamento, indique-me, por favor, a modalidade que prefere, o prazo e o valor de entrada inicial que tem em mente.\n\n3. Existe alguma viatura de retoma para entrar no negócio? Se sim, para podermos avaliá-la, peço-lhe que me envie:\n\nFotografias:\n• Exterior\n• Interior\n• Painel de instrumentos com a viatura ligada e a quilometragem visível\n• Documento Único Automóvel (frente e verso)\n\nInformações:\n• A viatura tem dois comandos de chave, ambos a funcionar corretamente?\n• Existe alguma avaria, dano ou material em falta?\n• Existe algum serviço de manutenção pendente?\n• Se se tratar de um automóvel 100% elétrico ou híbrido plug-in: tem IVA discriminado?\n\nObrigada.`},
   {label:'Pedido de informações — Boa tarde', subject:'Pedido de informações para proposta', body:`Boa tarde,\n\nPara lhe preparar uma proposta ajustada, preciso de algumas informações:\n\n1. A viatura será adquirida em nome particular, em nome de uma empresa ou em nome particular do sócio de uma empresa?\nSe for em nome de uma empresa ou em nome particular de sócio de empresa, peço-lhe que me indique:\n• NIPC\n• Quantas viaturas existem (ligeiros de passageiros de qualquer marca e/ou ligeiros de mercadorias Mercedes-Benz), em nome da empresa e/ou dos sócios da mesma?\n• A empresa tem algum CAE de rent-a-car ou comércio automóvel?\n\n2. Pretende pagamento a pronto ou financiamento?\nSe for financiamento, indique-me, por favor, a modalidade que prefere, o prazo e o valor de entrada inicial que tem em mente.\n\n3. Existe alguma viatura de retoma para entrar no negócio? Se sim, para podermos avaliá-la, peço-lhe que me envie:\n\nFotografias:\n• Exterior\n• Interior\n• Painel de instrumentos com a viatura ligada e a quilometragem visível\n• Documento Único Automóvel (frente e verso)\n\nInformações:\n• A viatura tem dois comandos de chave, ambos a funcionar corretamente?\n• Existe alguma avaria, dano ou material em falta?\n• Existe algum serviço de manutenção pendente?\n• Se se tratar de um automóvel 100% elétrico ou híbrido plug-in: tem IVA discriminado?\n\nObrigada.`},
 ];
 
 const TMPLS_EMAIL_EN=[
+  {label:'2nd attempt — Good morning', subject:'Your Mercedes-Benz enquiry', body:`Good morning,\n\nI tried to reach you again regarding your Mercedes-Benz enquiry. I remain available to answer any questions and to prepare a personalised quote. I look forward to hearing from you whenever it suits you.`},
+  {label:'2nd attempt — Good afternoon', subject:'Your Mercedes-Benz enquiry', body:`Good afternoon,\n\nI tried to reach you again regarding your Mercedes-Benz enquiry. I remain available to answer any questions and to prepare a personalised quote. I look forward to hearing from you whenever it suits you.`},
+  {label:'Said they would call — Good morning', subject:'Your Mercedes-Benz enquiry', body:`Good morning,\n\nAs we agreed you would get in touch whenever convenient, I am just sending this message as a reminder that I remain available to help with anything you may need. I look forward to hearing from you when the time is right.`},
+  {label:'Said they would call — Good afternoon', subject:'Your Mercedes-Benz enquiry', body:`Good afternoon,\n\nAs we agreed you would get in touch whenever convenient, I am just sending this message as a reminder that I remain available to help with anything you may need. I look forward to hearing from you when the time is right.`},
+  {label:'Last message — Good morning', subject:'Your Mercedes-Benz enquiry', body:`Good morning,\n\nAs we have not been able to speak, I will consider your enquiry closed for now. Should you wish to pick things up again in the future, I will be happy to help. Thank you for your time.`},
+  {label:'Last message — Good afternoon', subject:'Your Mercedes-Benz enquiry', body:`Good afternoon,\n\nAs we have not been able to speak, I will consider your enquiry closed for now. Should you wish to pick things up again in the future, I will be happy to help. Thank you for your time.`},
   {label:'Introduction — Good morning', subject:'Mercedes-Benz | Sociedade Comercial C. Santos – Mariana Magalhães', body:`Good morning,\nI tried to reach you by phone but was unable to connect, so I am taking this opportunity to introduce myself.\nMy name is Mariana Magalhães and I am a Mercedes-Benz sales consultant at Sociedade Comercial C. Santos. I received your interest in one of our models and would be delighted to assist you — whether that is answering questions, presenting options, or scheduling a visit to our showroom.\nYou can reach me at any time by replying to this email or directly on 918 080 238.`},
   {label:'Introduction — Good afternoon', subject:'Mercedes-Benz | Sociedade Comercial C. Santos – Mariana Magalhães', body:`Good afternoon,\nI tried to reach you by phone but was unable to connect, so I am taking this opportunity to introduce myself.\nMy name is Mariana Magalhães and I am a Mercedes-Benz sales consultant at Sociedade Comercial C. Santos. I received your interest in one of our models and would be delighted to assist you — whether that is answering questions, presenting options, or scheduling a visit to our showroom.\nYou can reach me at any time by replying to this email or directly on 918 080 238.`},
   {label:'Incorrect number — Good morning', subject:'Mercedes-Benz | Sociedade Comercial C. Santos – Mariana Magalhães', body:`Good morning,\nMy name is Mariana Magalhães and I am a Mercedes-Benz sales consultant at Sociedade Comercial C. Santos. I tried to reach you by phone regarding your interest in one of our models, however the number we have on record does not appear to be correct.\nShould you wish, you are welcome to reply to this email or contact me directly on 918 080 238 — I would be very happy to assist and follow up on your request.`},
@@ -2215,8 +2239,8 @@ It was a pleasure to have you with us today and I hope you enjoyed getting to kn
 I am at your full disposal for any questions — whether about specifications, financing, or moving forward with a proposal. I hope to be of help soon.`},
   {label:'Last contact — Good morning', subject:'Mercedes-Benz | Sociedade Comercial C. Santos – Mariana Magalhães', body:`Good morning,\n\nAs I have not received a reply to the email below, I am forwarding it again to ask whether there is anything I can help you with.\n\nPlease do not hesitate to contact me.\n\nThank you very much.`},
   {label:'Last contact — Good afternoon', subject:'Mercedes-Benz | Sociedade Comercial C. Santos – Mariana Magalhães', body:`Good afternoon,\n\nAs I have not received a reply to the email below, I am forwarding it again to ask whether there is anything I can help you with.\n\nPlease do not hesitate to contact me.\n\nThank you very much.`},
-  {label:'Trade-in photos — Good morning', subject:'Trade-in evaluation — photos and information', body:`Good morning,\n\nSo that we can evaluate your vehicle as a trade-in, could you please send me:\n\nPhotos:\n• Exterior\n• Interior\n• Instrument panel with the vehicle switched on and the mileage visible\n• Vehicle registration document (Documento Único Automóvel), front and back\n\nInformation:\n• Does the vehicle have two key remotes, both working properly?\n• Is there any fault, damage or missing equipment?\n• Is any maintenance service pending?\n• If it is a 100% electric car or a plug-in hybrid: is VAT itemised (IVA discriminado)?\n\nThank you.`},
-  {label:'Trade-in photos — Good afternoon', subject:'Trade-in evaluation — photos and information', body:`Good afternoon,\n\nSo that we can evaluate your vehicle as a trade-in, could you please send me:\n\nPhotos:\n• Exterior\n• Interior\n• Instrument panel with the vehicle switched on and the mileage visible\n• Vehicle registration document (Documento Único Automóvel), front and back\n\nInformation:\n• Does the vehicle have two key remotes, both working properly?\n• Is there any fault, damage or missing equipment?\n• Is any maintenance service pending?\n• If it is a 100% electric car or a plug-in hybrid: is VAT itemised (IVA discriminado)?\n\nThank you.`},
+  {label:'Trade-in photos — Good morning', subject:'Trade-in evaluation — photos and information', body:`Good morning,\n\nSo that we can evaluate your vehicle as a trade-in, could you please send me:\n• Photos of the exterior and interior\n• A photo of the instrument panel with the vehicle switched on and the mileage visible\n• Vehicle registration document (Documento Único Automóvel), front and back\n\nIf it is a 100% electric car or a plug-in hybrid, please also let me know whether VAT is itemised (IVA discriminado).\n\nThe valuation is based on the following conditions:\n• Two key remotes in full working order\n• Owner's manuals\n• Original charging cables (for 100% electric cars or plug-in hybrids)\n• Up-to-date maintenance, with no services pending\n• No faults, damage or missing equipment\n\nIf any of these conditions does not apply, please let me know so that the trade-in value is correct. Unless we are told otherwise, this is what we assume in the valuation.\n\nThank you.`},
+  {label:'Trade-in photos — Good afternoon', subject:'Trade-in evaluation — photos and information', body:`Good afternoon,\n\nSo that we can evaluate your vehicle as a trade-in, could you please send me:\n• Photos of the exterior and interior\n• A photo of the instrument panel with the vehicle switched on and the mileage visible\n• Vehicle registration document (Documento Único Automóvel), front and back\n\nIf it is a 100% electric car or a plug-in hybrid, please also let me know whether VAT is itemised (IVA discriminado).\n\nThe valuation is based on the following conditions:\n• Two key remotes in full working order\n• Owner's manuals\n• Original charging cables (for 100% electric cars or plug-in hybrids)\n• Up-to-date maintenance, with no services pending\n• No faults, damage or missing equipment\n\nIf any of these conditions does not apply, please let me know so that the trade-in value is correct. Unless we are told otherwise, this is what we assume in the valuation.\n\nThank you.`},
   {label:'Information request — Good morning', subject:'Information for your proposal', body:`Good morning,\n\nIn order to prepare a proposal tailored to your needs, I would need a few details:\n\n1. Will the vehicle be purchased privately, through a company, or privately by a partner of a company?\nIf it is through a company or by a company partner, could you please let me know:\n• The company's VAT number (NIPC)\n• How many vehicles (passenger cars of any brand and/or Mercedes-Benz light commercial vehicles) are registered to the company and/or its partners?\n• Does the company have a rent-a-car or car dealership activity code (CAE)?\n\n2. Would you prefer to pay upfront or to finance the vehicle?\nIf you choose financing, please let me know your preferred type of financing, the term and the down payment you have in mind.\n\n3. Do you have a vehicle you would like to trade in as part of the deal? If so, so that we can assess it, please send me:\n\nPhotos:\n• Exterior\n• Interior\n• Instrument cluster with the engine running and the mileage visible\n• Vehicle registration document (front and back)\n\nDetails:\n• Does the vehicle have two keys, both in good working order?\n• Are there any faults, damage or missing items?\n• Is any maintenance service due?\n• If it is a fully electric or plug-in hybrid vehicle: is VAT itemised on the invoice?\n\nThank you.`},
   {label:'Information request — Good afternoon', subject:'Information for your proposal', body:`Good afternoon,\n\nIn order to prepare a proposal tailored to your needs, I would need a few details:\n\n1. Will the vehicle be purchased privately, through a company, or privately by a partner of a company?\nIf it is through a company or by a company partner, could you please let me know:\n• The company's VAT number (NIPC)\n• How many vehicles (passenger cars of any brand and/or Mercedes-Benz light commercial vehicles) are registered to the company and/or its partners?\n• Does the company have a rent-a-car or car dealership activity code (CAE)?\n\n2. Would you prefer to pay upfront or to finance the vehicle?\nIf you choose financing, please let me know your preferred type of financing, the term and the down payment you have in mind.\n\n3. Do you have a vehicle you would like to trade in as part of the deal? If so, so that we can assess it, please send me:\n\nPhotos:\n• Exterior\n• Interior\n• Instrument cluster with the engine running and the mileage visible\n• Vehicle registration document (front and back)\n\nDetails:\n• Does the vehicle have two keys, both in good working order?\n• Are there any faults, damage or missing items?\n• Is any maintenance service due?\n• If it is a fully electric or plug-in hybrid vehicle: is VAT itemised on the invoice?\n\nThank you.`},
 ];
@@ -2485,8 +2509,63 @@ function classificarPartesNome(nomeCompleto){
 }
 // Nas leads de gestora de frota: a pessoa é o/a gestor(a) e a empresa é a lead
 function empresaPOS(l){return l.empresa_nome||(ehGestoraFrota(l)?l.nome:'');}
+// POS com pessoas adicionais: escolher para quem é; sem telefone → usar o de outra pessoa ou escrever um
+function posPessoas(l){
+  const r=[{nome:nomeFalar(l),tel:l.tel||'',ref:'c',sub:'cliente'}];
+  listaSegura(l.pessoas_adicionais).forEach((p,i)=>{if(String(p.nome||'').trim())r.push({nome:p.nome,tel:p.tel||'',ref:i,sub:p.parentesco||''});});
+  return r;
+}
+function posTexto(l,modo,nome,tel){
+  const{proprio,apelido}=classificarPartesNome(nome);const t=telNorm(tel||'');
+  const pessoal=apelido+';'+proprio+';'+t;
+  return modo==='tudo'?pessoal+'||'+empresaPOS(l)+';'+t+';'+(l.nif||''):pessoal;
+}
+function posCopiarTexto(texto){
+  try{navigator.clipboard.writeText(texto).then(()=>setSyncStatus('ok','Copiado para o POS'),()=>alert('Não foi possível copiar automaticamente. Copia manualmente:\n\n'+texto));}catch(e){alert('Não foi possível copiar automaticamente. Copia manualmente:\n\n'+texto);}
+}
+function posFechar(){document.getElementById('pos-ov')?.remove();}
+function posAbrirEscolha(l,modo){
+  const esc=x=>String(x||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/"/g,'&quot;');
+  const ps=posPessoas(l);posFechar();
+  const ov=document.createElement('div');ov.id='pos-ov';ov.className='sr-ov';
+  ov.innerHTML=`<div class="sr-box" style="max-width:400px;"><div style="font-size:15px;font-weight:700;">Para quem é o POS?</div>
+    <div style="display:flex;flex-direction:column;gap:6px;margin-top:10px;">${ps.map((p,k)=>`<button class="btn" style="text-align:left;" onclick="posEscolher('${String(l.id)}','${modo}',${k})">${esc(p.nome)}${p.sub?` <span style="color:#888;font-size:12px;">(${esc(p.sub)})</span>`:''}${p.tel?'':' <span style="color:#b5451b;font-size:12px;">· sem telemóvel</span>'}</button>`).join('')}</div>
+    <button class="btn full" style="margin-top:10px;" onclick="posFechar()">Cancelar</button></div>`;
+  ov.addEventListener('click',e=>{if(e.target===ov)posFechar();});
+  document.body.appendChild(ov);
+}
+function posEscolher(id,modo,k){
+  const l=leads.find(x=>String(x.id)===String(id));if(!l)return;const ps=posPessoas(l),p=ps[k];if(!p)return;
+  if(p.tel){posFechar();posCopiarTexto(posTexto(l,modo,p.nome,p.tel));return;}
+  const outros=ps.filter((x,j)=>j!==k&&x.tel);
+  const esc=x=>String(x||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/"/g,'&quot;');
+  const box=document.querySelector('#pos-ov .sr-box');if(!box)return;
+  const usar=(o,txt)=>`<button class="btn" style="flex:1;background:#1a1a1a;color:#fff;border-color:#1a1a1a;" onclick="posUsarTel('${String(l.id)}','${modo}',${k},${ps.indexOf(o)})">${txt}</button>`;
+  box.innerHTML=`<div style="font-size:15px;font-weight:700;">${esc(p.nome)} sem contacto</div>
+    ${outros.length===1?`<div style="font-size:13px;margin-top:6px;">Utilizar o contacto de ${esc(outros[0].nome)}?</div><div style="display:flex;gap:8px;margin-top:10px;">${usar(outros[0],'Sim')}<button class="btn" style="flex:1;" onclick="posSemTel('${String(l.id)}','${modo}',${k})">Não</button></div>`
+      :outros.length?`<div style="font-size:13px;margin-top:6px;">Utilizar o contacto de:</div><div style="display:flex;flex-direction:column;gap:6px;margin-top:8px;">${outros.map(o=>usar(o,esc(o.nome)+' · '+esc(formatTelDisplay(o.tel)))).join('')}<button class="btn" onclick="posSemTel('${String(l.id)}','${modo}',${k})">Não, copiar sem telemóvel</button></div>`
+      :`<div style="display:flex;gap:8px;margin-top:10px;"><button class="btn" style="flex:1;" onclick="posSemTel('${String(l.id)}','${modo}',${k})">Copiar sem telemóvel</button></div>`}
+    <div class="sr-lbl">OU ESCREVER O CONTACTO DE ${esc(String(p.nome).toUpperCase())}</div>
+    <div style="display:flex;gap:6px;"><input id="pos-tel" class="sr-in" inputmode="tel" style="flex:1;" placeholder="Telemóvel"><button class="btn" onclick="posTelEscrito('${String(l.id)}','${modo}',${k})">Usar este</button></div>
+    <div id="pos-err" style="color:#b00020;font-size:12px;min-height:14px;margin-top:4px;"></div>
+    <button class="btn full" style="margin-top:6px;" onclick="posFechar()">Cancelar</button>`;
+}
+function posUsarTel(id,modo,k,j){const l=leads.find(x=>String(x.id)===String(id));if(!l)return;const ps=posPessoas(l);posFechar();posCopiarTexto(posTexto(l,modo,ps[k].nome,ps[j].tel));}
+function posSemTel(id,modo,k){const l=leads.find(x=>String(x.id)===String(id));if(!l)return;const ps=posPessoas(l);posFechar();posCopiarTexto(posTexto(l,modo,ps[k].nome,''));}
+function posTelEscrito(id,modo,k){
+  const l=leads.find(x=>String(x.id)===String(id));if(!l)return;const ps=posPessoas(l),p=ps[k];
+  const v=String(document.getElementById('pos-tel')?.value||'').trim();
+  if(String(v).replace(/\D/g,'').length<9){const e=document.getElementById('pos-err');if(e)e.textContent='Escreve o número completo.';return;}
+  posFechar();posCopiarTexto(posTexto(l,modo,p.nome,v));
+  if(p.ref==='c')return;
+  const pa=l.pessoas_adicionais[p.ref];pa.tel=v;
+  pushNota(l,{data:dstamp(),texto:'👥 Telemóvel de '+pa.nome+': '+formatTelDisplay(v)});
+  guardar(l);if(fichaId===String(l.id))try{renderFicha(l);}catch(e){}
+  setTimeout(()=>pedirContactosAposEditar(l,{novosTels:[],novosEmails:[],telRemovido:'',emailRemovido:'',pessoasNovas:[pa]}),300);
+}
 function copiarParaPOS(id){
   const l=leads.find(x=>String(x.id)===String(id));if(!l)return;
+  if(posPessoas(l).length>1)return posAbrirEscolha(l,'pes');
   const{proprio,apelido}=classificarPartesNome(nomeFalar(l));
   const tel=telNorm(l.tel);
   const texto=apelido+';'+proprio+';'+tel;
@@ -2523,6 +2602,7 @@ function copiarEmpresaParaPOS(id){
 function copiarTudoParaPOS(id){
   const l=leads.find(x=>String(x.id)===String(id));if(!l)return;
   if(!empresaPOS(l)){alert('Esta lead ainda não tem "Nome da empresa" preenchido — vai a Editar Dados primeiro.');return;}
+  if(posPessoas(l).length>1)return posAbrirEscolha(l,'tudo');
   const{proprio,apelido}=classificarPartesNome(nomeFalar(l));
   const tel=telNorm(l.tel);
   const pessoal=apelido+';'+proprio+';'+tel;
@@ -3103,7 +3183,7 @@ const SYNC_QUEUE_KEY='leads_sync_queue';
 // que chegue depois de uma mais recente (ex: a fila a reenviar uma cópia antiga depois de já teres fechado a lead).
 const DEV_ID=(()=>{try{let d=localStorage.getItem('dev_id');if(!d){d='d'+Date.now().toString(36)+Math.random().toString(36).slice(2,7);localStorage.setItem('dev_id',d);}return d;}catch(e){return 'd-sem-storage';}})();
 // Versão da app enviada em cada gravação: o servidor recusa gravações de versões antigas (com a falha das cópias antigas)
-const VERSAO_APP='2.3.376';
+const VERSAO_APP='2.3.377';
 // O número da versão no ecrã e no separador vem sempre daqui (antes estava escrito à mão e ficava para trás)
 (function(){const v='v'+VERSAO_APP;try{document.title='Leads MBP '+v;document.querySelectorAll('.app-version').forEach(e=>e.textContent=v+' 🔄');const b=document.getElementById('versao-btn');if(b)b.textContent='🔄 '+v;}catch(e){}})();
 function paraEnvio(lead,mud){const o={...lead,extras:{...((lead.extras&&typeof lead.extras==='object')?lead.extras:{}),_ts:lead._localTs||Date.now(),_dev:DEV_ID}};delete o._mudou;delete o._full;delete o._qver;if(mud)o._mudou=mud;o._ver=VERSAO_APP;return o;}
@@ -3487,7 +3567,7 @@ function cardHTML(l){
     <input type="checkbox" onclick="toggleNegocioQuente('${l.id}',event)" ${l.negocio_quente?'checked':''} style="width:15px;height:15px;cursor:pointer;accent-color:#c0392b;">
     <span style="font-size:10px;font-weight:${l.negocio_quente?800:400};color:${l.negocio_quente?'#c0392b':'#333'};letter-spacing:.3px;">${l.negocio_quente?'NEGÓCIO QUENTE':'Negócio Quente'}</span>
   </div>`;
-  return`<div class="lead-card${estadoClass?' '+estadoClass:''}${temCampanha&&!estadoClass?' campanha-ativa':''}" id="card-${l.id}" onclick="abrirFicha('${String(l.id)}')">${alarmeCardLinha(l)}${tipoPorDefinirBadge(l)}<div class="lead-header"><div class="avatar" style="background:${corTipoLead(l)};">${ini(l.nome)}</div><div style="flex:1;min-width:0;"><div class="lead-name">${l.nome}${fusoesDaLead(l).length?'<span style="font-size:11px;margin-left:5px;" title="Inclui lead fundida">🔀</span>':''}${l.martelada?'<span style="opacity:.45;font-size:11px;margin-left:5px;" title="Lead #">🔨</span>':''}</div>${trocaEtiqueta(l)?'<div>'+trocaEtiqueta(l)+'</div>':''}${ehGestoraFrota(l)&&nomeIntermediario(l)?`<div style="font-size:12px;font-weight:600;color:#b0306a;">🏢 ${String(nomeIntermediario(l)).replace(/</g,'&lt;')}</div>`:''}<div class="lead-car">${l.carro}${nsMatricula(l)?' · '+nsMatricula(l):''}${l.kom?' · '+l.kom:''}</div>${metaStr?`<div class="lead-meta">${metaStr}</div>`:''}</div>${bdg(l.estado)}</div>${eventosPorConfirmar(l).map(e=>`<div style="margin-top:5px;font-size:11px;font-weight:700;color:#c0392b;">⏰ ${e.nome} de ${fmtDataHoraTD(e.dt)} — confirma se foi realizad${e.g}</div>`).join('')}${(()=>{const e=evDaLead(l);if(!e)return'';const i=evEstadoInfo(e.estado);return `<div style="font-size:11px;font-weight:700;color:#7a4e08;margin-top:4px;">⭐ EVIP${e.num} · <span style="color:${i[2]};">${i[1]}</span></div>`;})()}${quenteBadge}${atraso?`<div class="lead-follow urgent">Em atraso desde ${(parseDataSegura(l.follow_data)||'').toLocaleDateString?parseDataSegura(l.follow_data).toLocaleDateString('pt-PT'):l.follow_data} — ${l.follow_nota||''}</div>`:`<div class="lead-follow ${isUrg(l)?'urgent':''}">${l.follow_nota||'Sem follow-up'}</div>`}${inativo&&!atraso?`<div class="inativo-badge">Sem actividade há ${diasSemNota} dias úteis</div>`:''}${temCampanha?`<div style="font-size:10px;color:#9a6510;margin-top:2px;"><span class="campanha-dot"></span>Campanha ativa</div>`:''}</div>`;}
+  return`<div class="lead-card${estadoClass?' '+estadoClass:''}${temCampanha&&!estadoClass?' campanha-ativa':''}" id="card-${l.id}" onclick="abrirFicha('${String(l.id)}')">${alarmeCardLinha(l)}${tipoPorDefinirBadge(l)}${scCardLinha(l)}<div class="lead-header"><div class="avatar" style="background:${corTipoLead(l)};">${ini(l.nome)}</div><div style="flex:1;min-width:0;"><div class="lead-name">${l.nome}${fusoesDaLead(l).length?'<span style="font-size:11px;margin-left:5px;" title="Inclui lead fundida">🔀</span>':''}${l.martelada?'<span style="opacity:.45;font-size:11px;margin-left:5px;" title="Lead #">🔨</span>':''}</div>${trocaEtiqueta(l)?'<div>'+trocaEtiqueta(l)+'</div>':''}${ehGestoraFrota(l)&&nomeIntermediario(l)?`<div style="font-size:12px;font-weight:600;color:#b0306a;">🏢 ${String(nomeIntermediario(l)).replace(/</g,'&lt;')}</div>`:''}<div class="lead-car">${l.carro}${nsMatricula(l)?' · '+nsMatricula(l):''}${l.kom?' · '+l.kom:''}</div>${metaStr?`<div class="lead-meta">${metaStr}</div>`:''}</div>${bdg(l.estado)}</div>${eventosPorConfirmar(l).map(e=>`<div style="margin-top:5px;font-size:11px;font-weight:700;color:#c0392b;">⏰ ${e.nome} de ${fmtDataHoraTD(e.dt)} — confirma se foi realizad${e.g}</div>`).join('')}${(()=>{const e=evDaLead(l);if(!e)return'';const i=evEstadoInfo(e.estado);return `<div style="font-size:11px;font-weight:700;color:#7a4e08;margin-top:4px;">⭐ EVIP${e.num} · <span style="color:${i[2]};">${i[1]}</span></div>`;})()}${quenteBadge}${atraso?`<div class="lead-follow urgent">Em atraso desde ${(parseDataSegura(l.follow_data)||'').toLocaleDateString?parseDataSegura(l.follow_data).toLocaleDateString('pt-PT'):l.follow_data} — ${l.follow_nota||''}</div>`:`<div class="lead-follow ${isUrg(l)?'urgent':''}">${l.follow_nota||'Sem follow-up'}</div>`}${inativo&&!atraso?`<div class="inativo-badge">Sem actividade há ${diasSemNota} dias úteis</div>`:''}${temCampanha?`<div style="font-size:10px;color:#9a6510;margin-top:2px;"><span class="campanha-dot"></span>Campanha ativa</div>`:''}</div>`;}
 function toggleTambemMbp(id,ev){
   if(ev)ev.stopPropagation();
   const l=leads.find(x=>String(x.id)===String(id));if(!l)return;
@@ -3911,6 +3991,7 @@ var esperaAberta=false;
 function prioridadeHoje(l){
   if(l.martelada&&l.estado==='contactar')return 0;
   if(l.estado==='contactar'&&!leadAtrasada(l)&&!l.negocio_quente)return 1;
+  if(scAtivo(l))return 1.5;
   const prop=Array.isArray(l.propostas)&&l.propostas.some(p=>p&&(p.estado==='enviada'||p.estado==='em_negociacao'));
   if(l.negocio_quente||prop)return 2;
   if(l.estado==='contactar')return 3;
@@ -4016,7 +4097,7 @@ function renderHoje(){
    // Lead #, primeiros contactos (exceto os que chegaram com muito atraso) e negócios quentes com follow-up por fazer
    // entram sempre; o objetivo estica se for preciso.
    const feitas=leads.filter(feitaHoje).length;
-   const sempre=l=>prioridadeHoje(l)===0||(l.estado==='contactar'&&!leadAtrasada(l))||!!l.negocio_quente;
+   const sempre=l=>prioridadeHoje(l)===0||scAtivo(l)||(l.estado==='contactar'&&!leadAtrasada(l))||!!l.negocio_quente;
    const fixos=lista.filter(sempre),resto=lista.filter(l=>!sempre(l));
    const meta=fixos.length?Math.max(HOJE_MAX+hojeExtraAtual(),feitas+fixos.length):HOJE_MAX+hojeExtraAtual();
    const vagas=Math.max(0,meta-feitas-fixos.length);
@@ -4840,7 +4921,7 @@ function snapTodos(){(leads||[]).forEach(snapLead);}
 const REG_IGNORAR=new Set(['notas','_localTs','_savedAt','primeiro_contacto','criado_app','lembretes_estado','id']);
 const REG_LBL={nome:'Nome',tel:'Telemóvel',email:'Email',carro:'Modelo do pedido',kom:'KOM',tipo:'Tipo de cliente',nif:'NIF/NIPC',frota:'Frota',cae_rent:'CAE Rent/Auto',cliente_existente:'Cliente existente',opp_id:'ID MBP',tipo_lead:'Tipo de lead',estado:'Estado',follow_data:'Follow-up (data)',follow_hora:'Follow-up (hora)',follow_nota:'Follow-up (descrição)',negociacao_fora:'Negociação fora',relacao_interna:'Relação/referência',td_pedido:'Test drive pedido',td_agendado:'Test drive agendado',td_stand:'Stand do test drive',td_esp:'Especialista do test drive',td_modelo:'Modelo do test drive',td_realizado:'Test drive realizado',td_realizado_data:'Data do test drive realizado',reuniao_data:'Reunião (data)',reuniao_local:'Reunião (local)',reuniao_notas:'Reunião (notas)',reuniao_realizada:'Reunião realizada',bitrix_ok:'Inserida no Bitrix',financiamento:'PP ou financiamento',retoma:'Retoma',financiamento_tipo:'Tipo de financiamento',financiamento_financeira:'Financeira',financiamento_gestora:'Gestora',financiamento_financeira:'Financeira',financiamento_obs:'Obs. financiamento',retoma_obs:'Obs. retoma',empresa_nome:'Empresa',negocio_quente:'Negócio quente',fixada:'Fixada',tambem_mbp:'Também MBP',mbp_id_secundario:'2.º ID MBP',fecho_motivo:'Motivo do fecho',fecho_notas:'Notas do fecho',lista_negra:'Lista negra',lista_negra_motivo:'Motivo da lista negra',martelada:'🔨',modelo_interesse_real:'Modelo de interesse real',tel_categoria:'Categoria do telemóvel',email_categoria:'Categoria do email',data_apagada:'Apagada em',criado:'Recebida em (data)',criado_hora:'Recebida em (hora)',criado_hora:'Hora de criação',email_recebido:'Email recebido',pedido_info_data:'Pedido de informação',propostas:'Propostas',preferencias:'Preferências',retomas:'Retomas',pessoas_adicionais:'Pessoas adicionais',telefones_adicionais:'Telefones adicionais',emails_adicionais:'Emails adicionais',reunioes_extra:'Outras reuniões',reaberturas:'Reaberturas'};
 const REG_GRUPO={entrega_info:'Entrega',fecho_info:'Venda',retoma_info:'Retoma',extras:'Outros'};
-const REG_SUB={auto_rececao_original:'Auto de receção ORIGINAL',usado_tipo:'Tipo de usado',retoma_terceiro_nome:'Retoma em nome de (terceiro)',retoma_terceiro_modo:'Terceiro da retoma vai assinar',retoma_terceiro_ok:'Terceiro da retoma tratado',retoma_ver_modelo:'Retoma conferida: modelo',retoma_ver_matricula:'Retoma conferida: matrícula',retoma_ver_data:'Retoma conferida: data da matrícula',retoma_ver_km:'Retoma conferida: quilometragem',retoma_pode_desistir:'Cliente pode desistir da retoma',retoma_mantem_confirmado:'Confirmou que mantém a retoma',pep:'Pessoa politicamente exposta (PEP)',pep_juridico:'PEP validado pelo jurídico',fin_externo_secretaria:'Docs do financiamento externo validados pela secretaria',resumo_contas_gestora:'Resumo de contas enviado pela gestora',pagamento_cliente_avisado:'Cliente avisado do pagamento',doc_branqueamento:'Declaração PEP assinada',modelo:'Modelo',tipo_entrega:'Tipo de entrega',komission:'Komission',utilizador_servico:'Andava com o carro',origem:'Origem',gestora_entrega:'Gestora da entrega',gestora_cliente:'Gestora do cliente',financiamento_modo:'Pagamento',financiamento_tipo:'Tipo de financiamento',financiamento_financeira:'Financeira',financiamento_aprovado_chk:'Financiamento aprovado',fin_externo_aprovacao:'Aprovação do financiamento externo',fin_externo_autorizacao:'Autorização do financiamento externo',fin_externo_auto_rececao:'Auto de receção',observacoes:'Observações',local:'Local',especialista:'Especialista',previsao_entrega:'Previsão de entrega',novas_previsoes:'Novas previsões',carro_chegou:'Carro chegou',agendada:'Entrega agendada',encomenda_realizada_estado:'Encomenda realizada',encomenda_confirmada_estado:'Encomenda confirmada',data:'Data da entrega',hora:'Hora da entrega',seguro_tratado:'Seguro tratado',seguro_connosco:'Seguro connosco',five_star_rater:'5 Star Rater',five_star_martelado:'5 Star martelado',contrato_assinado:'Contrato assinado',sinal_confirmado:'Sinal confirmado',sinal_valor:'Valor do sinal',sem_sinal:'Sem sinal',preparacao_pedida:'Preparação pedida',preparacao_pronta:'Preparação pronta',doc_certidao_permanente:'Certidão permanente',doc_rcbe:'RCBE',doc_cc_assinante:'CC de quem assina',doc_cc:'CC',doc_morada:'Comprovativo de morada',doc_profissao:'Comprovativo de profissão',retoma_entrega:'Retoma',retoma_modelo:'Modelo da retoma',retoma_matricula:'Matrícula da retoma',retoma_data_matricula:'Data de matrícula da retoma',retoma_km_contrato:'Km da retoma (contrato)',retoma_km_entrega:'Km da retoma (entrega)',retoma_valor:'Valor da retoma',retoma_iva:'IVA dedutível da retoma',retoma_destino:'Retoma vai para',retoma_comerciante:'Comerciante da retoma',retoma_destino_venda:'Destino da retoma',retoma_nome:'Retoma em nome de',retoma_fatura_empresa:'Fatura da retoma (empresa)',retoma_obs:'Obs. da retoma',pagamento_viatura:'Pagamento da viatura',pagamento_iuc_estado:'IUC',combustivel:'Combustível',retoma_fatura_entregue:'Fatura da retoma entregue',retoma_fatura_na:'Fatura da retoma N/A',seguro_cert_provisorio:'Certificado provisório do seguro',dois_comandos_chave:'Dois comandos/chaves',inspecao_valida:'Inspeção válida',dua:'DUA',cabos_carregamento:'Cabos de carregamento originais',manuais:'Manuais',retoma_aval_comandos:'Retoma avaliada com quantos comandos',retoma_eletrica:'Retoma elétrica ou híbrida plug-in',frota_tipo:'Frota',frota:'Frota do cliente',frota_carregada_pasta:'Frota carregada na pasta',frota_validada:'Frota validada',matricula_pedida:'Matrícula pedida',matricula_atribuida:'Matrícula atribuída',matricula:'Matrícula',entregue:'Entregue',entregue_data:'Data de entrega efetiva',obs_entrega:'Observações da entrega',tipo:'Tipo',tipo_novo:'Novo de',previsao:'Previsão',desconto:'Desconto',titular:'Fica em nome de',decl_check:'Requisitos da declaração',veiculo:'Viatura',avaliacao_sccs:'Avaliação SCCS',avaliacao_sccs_avaliador:'Avaliador',entrega_prevista:'Entrega prevista',notas_extra:'Notas'};
+const REG_SUB={auto_rececao_original:'Auto de receção ORIGINAL',usado_tipo:'Tipo de usado',retoma_terceiro_nome:'Retoma em nome de (terceiro)',retoma_terceiro_modo:'Terceiro da retoma vai assinar',retoma_terceiro_ok:'Terceiro da retoma tratado',retoma_ver_modelo:'Retoma conferida: modelo',retoma_ver_matricula:'Retoma conferida: matrícula',retoma_ver_data:'Retoma conferida: data da matrícula',retoma_ver_km:'Retoma conferida: quilometragem',retoma_pode_desistir:'Cliente pode desistir da retoma',retoma_mantem_confirmado:'Confirmou que mantém a retoma',pep:'Pessoa politicamente exposta (PEP)',pep_juridico:'PEP validado pelo jurídico',fin_externo_secretaria:'Docs do financiamento externo validados pela secretaria',resumo_contas_gestora:'Resumo de contas enviado pela gestora',pagamento_cliente_avisado:'Cliente avisado do pagamento',doc_branqueamento:'Declaração PEP assinada',modelo:'Modelo',tipo_entrega:'Tipo de entrega',komission:'Komission',utilizador_servico:'Andava com o carro',origem:'Origem',gestora_entrega:'Gestora da entrega',gestora_cliente:'Gestora do cliente',financiamento_modo:'Pagamento',financiamento_tipo:'Tipo de financiamento',financiamento_financeira:'Financeira',financiamento_aprovado_chk:'Financiamento aprovado',fin_externo_aprovacao:'Aprovação do financiamento externo',fin_externo_autorizacao:'Autorização do financiamento externo',fin_externo_auto_rececao:'Auto de receção',observacoes:'Observações',local:'Local',especialista:'Especialista',previsao_entrega:'Previsão de entrega',novas_previsoes:'Novas previsões',carro_chegou:'Carro chegou',agendada:'Entrega agendada',encomenda_realizada_estado:'Encomenda realizada',encomenda_confirmada_estado:'Encomenda confirmada',data:'Data da entrega',hora:'Hora da entrega',seguro_tratado:'Seguro tratado',seguro_connosco:'Seguro connosco',five_star_rater:'5 Star Rater',five_star_martelado:'5 Star martelado',contrato_assinado:'Contrato assinado',sinal_confirmado:'Sinal confirmado',sinal_valor:'Valor do sinal',sem_sinal:'Sem sinal',preparacao_pedida:'Preparação pedida',preparacao_pronta:'Preparação pronta',doc_certidao_permanente:'Certidão permanente',doc_rcbe:'RCBE',doc_cc_assinante:'CC de quem assina',doc_cc:'CC',doc_morada:'Comprovativo de morada',doc_profissao:'Comprovativo de profissão',retoma_entrega:'Retoma',retoma_modelo:'Modelo da retoma',retoma_matricula:'Matrícula da retoma',retoma_data_matricula:'Data de matrícula da retoma',retoma_km_contrato:'Km da retoma (contrato)',retoma_km_entrega:'Km da retoma (entrega)',retoma_valor:'Valor da retoma',retoma_iva:'IVA dedutível da retoma',retoma_destino:'Retoma vai para',retoma_comerciante:'Comerciante da retoma',retoma_destino_venda:'Destino da retoma',retoma_nome:'Retoma em nome de',retoma_fatura_empresa:'Fatura da retoma (empresa)',retoma_obs:'Obs. da retoma',pagamento_viatura:'Pagamento da viatura',pagamento_iuc_estado:'IUC',aniv_nao_indicou:'Aniversário não indicado',combustivel:'Combustível',retoma_fatura_entregue:'Fatura da retoma entregue',retoma_fatura_na:'Fatura da retoma N/A',seguro_cert_provisorio:'Certificado provisório do seguro',dois_comandos_chave:'Dois comandos/chaves',inspecao_valida:'Inspeção válida',dua:'DUA',cabos_carregamento:'Cabos de carregamento originais',manuais:'Manuais',retoma_aval_comandos:'Retoma avaliada com quantos comandos',retoma_eletrica:'Retoma elétrica ou híbrida plug-in',frota_tipo:'Frota',frota:'Frota do cliente',frota_carregada_pasta:'Frota carregada na pasta',frota_validada:'Frota validada',matricula_pedida:'Matrícula pedida',matricula_atribuida:'Matrícula atribuída',matricula:'Matrícula',entregue:'Entregue',entregue_data:'Data de entrega efetiva',obs_entrega:'Observações da entrega',tipo:'Tipo',tipo_novo:'Novo de',previsao:'Previsão',desconto:'Desconto',titular:'Fica em nome de',decl_check:'Requisitos da declaração',veiculo:'Viatura',avaliacao_sccs:'Avaliação SCCS',avaliacao_sccs_avaliador:'Avaliador',entrega_prevista:'Entrega prevista',notas_extra:'Notas'};
 const REG_SUB_IGNORAR=new Set(['ics_uid','tarefa_id']);
 function _regVazio(v){return v===undefined||v===null||v===''||v===false||(Array.isArray(v)&&!v.length)||(typeof v==='object'&&!Array.isArray(v)&&!Object.keys(v).length);}
 function _regFmt(v,k){
@@ -5004,12 +5085,20 @@ function titularIgualCliente(prefix,id,qual){
   if(emp){
     if(!l.empresa_nome&&!l.nif){alert('Esta lead ainda não tem os dados da empresa (nome e NIPC). Preenche-os em Editar Dados.');return;}
     n.value=l.empresa_nome||'';f.value=String(l.nif||'');
+  }else if(/^p\d+$/.test(String(qual))){
+    const p=listaSegura(l.pessoas_adicionais)[+String(qual).slice(1)];if(!p)return;n.value=p.nome||'';f.value='';
   }else{
     n.value=l.nome||'';f.value=ehTipoEmpresa(l.tipo)?'':String(l.nif||'');
   }
 }
+// botões rápidos das pessoas adicionais (por cima de "Fica em nome de")
+function botoesTitularPessoas(prefix,id){
+  const l=leads.find(x=>String(x.id)===String(id||modalLeadId));if(!l)return'';
+  const esc=x=>String(x||'').replace(/&/g,'&amp;').replace(/</g,'&lt;');
+  return listaSegura(l.pessoas_adicionais).map((p,i)=>String(p.nome||'').trim()?`<button type="button" class="btn sm" onclick="titularIgualCliente('${prefix}',${id?`'${id}'`:'null'},'p${i}')">👥 ${esc(String(p.nome).trim().split(/\s+/)[0])}</button>`:'').join('');
+}
 function botoesTitular(prefix,id){
-  return `<span style="display:flex;gap:6px;"><button type="button" class="btn sm" onclick="titularIgualCliente('${prefix}',${id?`'${id}'`:'null'},'cliente')">👤 Cliente</button><button type="button" class="btn sm" onclick="titularIgualCliente('${prefix}',${id?`'${id}'`:'null'},'empresa')">🏢 Empresa</button></span>`;
+  return `<span style="display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end;">${botoesTitularPessoas(prefix,id)}<button type="button" class="btn sm" onclick="titularIgualCliente('${prefix}',${id?`'${id}'`:'null'},'cliente')">👤 Cliente</button><button type="button" class="btn sm" onclick="titularIgualCliente('${prefix}',${id?`'${id}'`:'null'},'empresa')">🏢 Empresa</button></span>`;
 }
 
 // ─── EDITAR O DESCONTO DO FECHO NA ENTREGA ───────────────────────────────────
@@ -5243,10 +5332,11 @@ function enChecksPorTratar(av,f,secDe){
     const k=sec.dataset.k;
     const ref=av.filter(t=>secDe(t)===k).join(' | ')+' | '+f.map(x=>x.lbl).join(' | ');
     sec.querySelectorAll('.en-sec-b input[type=checkbox]').forEach(cb=>{
-      if(EN_SEC_OPCIONAIS.includes(cb.id)||cb.checked||!enVisNoBloco(cb,sec))return;
+      if(EN_SEC_OPCIONAIS.includes(cb.id)||cb.classList.contains('en-aniv-ni')||cb.checked||!enVisNoBloco(cb,sec))return;
       const lbl=enLblCampo(cb);if(!lbl||enJaCoberto(lbl,ref))return;
       out.push({el:cb,lbl,k});
     });
+    enAnivPendentes(sec).forEach(x=>out.push({...x,k}));
     const si=document.getElementById('en-sinal');
     if(si&&sec.contains(si)&&enVisNoBloco(si,sec)&&!si.checked&&!document.getElementById('en-sem-sinal')?.checked&&!enJaCoberto('Sinal confirmado',ref))out.push({el:si,lbl:'Sinal por confirmar',k});
     const grupos={};
@@ -5885,6 +5975,23 @@ function abrirModalEntrega(id){
 }
 // ─── ENTREGA organizada em blocos, pela ordem em que as coisas se tratam ─────
 // Os campos são os mesmos (mesmos ids): só mudam de sítio. Um bloco completo fecha-se numa linha com ✅.
+// ─── ENTREGA: bloco "🎂 Aniversários" (cliente e pessoas da lead; "Não indicou" conta como tratado) ───
+function enAnivBoxHTML(l){
+  const esc=x=>String(x||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/"/g,'&quot;');
+  const ni=listaSegura(((l.entrega_info||{}).aniv_nao_indicou));
+  const linha=(nome,sub)=>{const a=anivAcharPorNome(l,nome);const nao=!a&&ni.some(x=>String(x).trim().toLowerCase()===String(nome).trim().toLowerCase());
+    return `<div class="en-aniv-row" data-nome="${esc(nome)}" style="display:grid;grid-template-columns:1fr 140px auto;gap:8px;align-items:center;margin-bottom:6px;"><span style="font-size:13px;">${esc(nome)}${sub?' <span style="color:#888;">('+esc(sub)+')</span>':''}</span><input type="date" class="finput en-aniv-data" data-aniv-id="${a?a.id:''}" value="${a?a.data:''}" style="margin:0;font-size:12px;" onchange="if(this.value){const c=this.closest('.en-aniv-row').querySelector('.en-aniv-ni');if(c)c.checked=false;}"><label style="display:flex;align-items:center;gap:4px;font-size:12px;cursor:pointer;white-space:nowrap;"><input type="checkbox" class="en-aniv-ni" ${nao?'checked':''} style="width:15px;height:15px;" onchange="if(this.checked){const d=this.closest('.en-aniv-row').querySelector('.en-aniv-data');if(d)d.value='';}">Não indicou</label></div>`;};
+  return linha(l.nome||'Cliente','')+listaSegura(l.pessoas_adicionais).map(p=>String(p.nome||'').trim()?linha(p.nome,p.parentesco):'').join('');
+}
+function enAnivPendentes(sec){
+  const out=[];(sec||document).querySelectorAll('.en-aniv-row').forEach(r=>{const d=r.querySelector('.en-aniv-data'),c=r.querySelector('.en-aniv-ni');if(d&&!d.value&&!(c&&c.checked))out.push({el:d,lbl:'Aniversário: '+r.dataset.nome});});
+  return out;
+}
+function enAnivRecolher(){
+  const lista=[],ni=[];
+  document.querySelectorAll('#entrega-form .en-aniv-row').forEach(r=>{const d=r.querySelector('.en-aniv-data'),c=r.querySelector('.en-aniv-ni');lista.push({anivId:d.dataset.anivId||'',nome:r.dataset.nome,data:d.value});if(c&&c.checked&&!d.value)ni.push(r.dataset.nome);});
+  return{lista,ni};
+}
 const EN_SECS=[
   {k:'venda',t:'Venda'},
   {k:'pp',t:'PP ou financiamento'},
@@ -5901,7 +6008,8 @@ const EN_SECS=[
   {k:'mat',t:'Matrícula'},
   {k:'pag',t:'Pagamento'},
   {k:'antes',t:'Antes da entrega'},
-  {k:'dia',t:'Dia da entrega'}
+  {k:'dia',t:'Dia da entrega'},
+  {k:'aniv',t:'🎂 Aniversários'}
 ];
 const EN_NUM='①②③④⑤⑥⑦⑧⑨⑩⑪⑫⑬⑭⑮⑯⑰⑱⑲⑳';
 // Linha das observações gerais que pertence a este bloco ("Bloco N (Nome): texto"), seja qual for o número
@@ -5946,6 +6054,7 @@ function enOrganizar(l){
     mat:[g('en-mat-checklist')],
     pag:[g('en-row-resumo-contas'),g('en-row-pag-avisado'),borda('en-pag-viatura')],
     antes:[g('en-row-retoma-mantem'),g('en-row-retoma-terceiro-ok'),g('en-retoma-fatura-div')],
+    aniv:[(()=>{const d=document.createElement('div');d.id='en-aniv-box';d.innerHTML=enAnivBoxHTML(l);return d;})()],
     dia:[borda('en-seguro-cert-provisorio'),g('en-row-doc-bc'),g('en-row-auto-original'),g('en-5star-div'),subRetoma?Object.assign(sub('Retoma'),{id:'en-dia-retoma-tit'}):null,subRetoma]
   };
   // linha de topo: gestora da entrega, gestora do cliente, especialista e o botão do agendamento
@@ -6082,7 +6191,8 @@ const EN_SEC_OPCIONAIS=['en-5star-martelado','en-garantia','en-retoma-fatura-na'
 function enSecPendentes(sec){
   let n=0;const faltam=(window._enFaltam||[]);
   faltam.forEach(x=>{const el=x.el||document.getElementById(x.id);if(el&&sec.contains(el))n++;});
-  sec.querySelectorAll('.en-sec-b input[type=checkbox]').forEach(cb=>{if(EN_SEC_OPCIONAIS.includes(cb.id)||!enVisNoBloco(cb,sec))return;if(!cb.checked)n++;});
+  sec.querySelectorAll('.en-sec-b input[type=checkbox]').forEach(cb=>{if(EN_SEC_OPCIONAIS.includes(cb.id)||cb.classList.contains('en-aniv-ni')||!enVisNoBloco(cb,sec))return;if(!cb.checked)n++;});
+  n+=enAnivPendentes(sec).length;
   const si=document.getElementById('en-sinal');if(si&&sec.contains(si)&&!si.checked&&!document.getElementById('en-sem-sinal')?.checked)n++;
   const grupos={};sec.querySelectorAll('.en-sec-b input[type=radio]').forEach(r=>{if(r.name==='en-retoma-fatura'||r.name==='en-pag-iuc-estado')return;if(enVisNoBloco(r,sec))(grupos[r.name]=grupos[r.name]||[]).push(r);});
   Object.values(grupos).forEach(rs=>{const c=rs.find(r=>r.checked);if(!c){if(!faltam.some(x=>x.el===rs[0]))n++;}else if(c.value==='Indeciso'||c.value==='Ainda não sabe')n++;});
@@ -6249,6 +6359,7 @@ async function guardarEntrega(id){
     tarefa_id:ei.tarefa_id||''
   };
   if(ei.ics_uid)novoEi.ics_uid=ei.ics_uid;
+  if(document.querySelector('#entrega-form .en-aniv-row')){const an=enAnivRecolher();novoEi.aniv_nao_indicou=an.ni;anivGravarLista(l,an.lista).forEach(t=>pushNota(l,{data:dstamp(),texto:t}));}
   novasPrev.notas.forEach(t=>pushNota(l,{data:dstamp(),texto:t}));
   l.entrega_info=novoEi;
   enRascApagar(l.id);
@@ -6318,6 +6429,41 @@ function nomeContactoCCS(l){
   if(/ PCS$/.test(base))return base.replace(/ PCS$/,' CCS');
   return base.replace(/ PCS(?=\s|\)|$)/,' CCS')||base+' CCS';
 }
+// ─── ENTREGA CONCLUÍDA: tudo o que vai para o contacto (telemóvel, email, empresa, aniversários) ───
+function peEmpresa(l){const ti=((l.fecho_info||{}).titular)||{};return entregaEmEmpresa(l)&&String(ti.nome||'').trim()&&String(ti.nif||'').replace(/\D/g,'')?String(ti.nome).trim():String(l.empresa_nome||'').trim();}
+function pePessoas(l){return[{nome:l.nome,sub:'',cli:true}].concat(listaSegura(l.pessoas_adicionais).filter(p=>String(p.nome||'').trim()).map(p=>({nome:p.nome,sub:p.parentesco||'',cli:false})));}
+function peEtiquetaData(p){return'Aniversário '+String(p.nome).trim()+(p.sub?' ('+p.sub+')':'');}
+// dados extra para o Google (só se juntam os que ainda não estiverem no contacto)
+function peExtrasContacto(l){
+  const x={email:String(l.email||'').trim(),empresa:peEmpresa(l),nascimento:'',datas:[]};
+  pePessoas(l).forEach(p=>{const a=anivAcharPorNome(l,p.nome);if(!a)return;if(p.cli)x.nascimento=a.data;else x.datas.push({label:peEtiquetaData(p),data:a.data});});
+  return x;
+}
+function peCampoHTML(lbl,val){const esc=x=>String(x||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/"/g,'&quot;');
+  return `<div style="display:flex;justify-content:space-between;gap:10px;font-size:13px;padding:3px 0;border-bottom:1px solid #f0eee9;"><span style="color:#777;">${lbl}</span><span class="en-cp" style="text-align:right;" title="Tocar para copiar" onclick="enCopiar(this,event)" data-copy="${esc(val)}">${esc(val)}</span></div>`;}
+function peAnivLinhaHTML(l,p,k){
+  const esc=x=>String(x||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/"/g,'&quot;');
+  const a=anivAcharPorNome(l,p.nome);const lbl=p.cli?'Data de nascimento':'Data · <span class="en-cp" title="Tocar para copiar" onclick="enCopiar(this,event)" data-copy="'+esc(peEtiquetaData(p))+'">'+esc(peEtiquetaData(p))+'</span>';
+  const val=a?`<span class="en-cp" title="Tocar para copiar" onclick="enCopiar(this,event)" data-copy="${fmtDiaPt(a.data)}">${fmtDiaPt(a.data)}</span>`
+    :`<input type="date" class="sr-in" style="padding:3px 6px;font-size:12px;" title="Aniversário de ${esc(p.nome)}" onchange="peGravarAniv('${String(l.id)}',${k},this.value)">`;
+  return `<div id="pe-aniv-${k}" style="display:flex;justify-content:space-between;align-items:center;gap:10px;font-size:13px;padding:3px 0;border-bottom:1px solid #f0eee9;"><span style="color:#777;">${lbl}${!p.cli||a?'':''}</span>${val}</div>`;
+}
+function peListaContactoHTML(l){
+  let h='';
+  if(l.tel)h+=peCampoHTML('Telemóvel',formatTelDisplay(l.tel));
+  if(l.email)h+=peCampoHTML('Email',l.email);
+  const emp=peEmpresa(l);if(emp)h+=peCampoHTML('Empresa',emp);
+  pePessoas(l).forEach((p,k)=>{h+=peAnivLinhaHTML(l,p,k);});
+  return h;
+}
+function peGravarAniv(id,k,data){
+  const l=leads.find(x=>String(x.id)===String(id));if(!l||!/^\d{4}-\d{2}-\d{2}$/.test(String(data||'')))return;
+  const p=pePessoas(l)[k];if(!p)return;
+  anivGravarLista(l,[{nome:p.nome,data}]).forEach(t=>pushNota(l,{data:dstamp(),texto:t}));
+  if(l.entrega_info&&Array.isArray(l.entrega_info.aniv_nao_indicou))l.entrega_info.aniv_nao_indicou=l.entrega_info.aniv_nao_indicou.filter(n=>String(n).trim().toLowerCase()!==String(p.nome).trim().toLowerCase());
+  guardar(l);
+  const row=document.getElementById('pe-aniv-'+k);if(row)row.outerHTML=peAnivLinhaHTML(l,p,k);
+}
 function abrirPosEntrega(id){
   const l=leads.find(x=>String(x.id)===String(id));if(!l)return;
   let ov=document.getElementById('pe-ov');if(ov)ov.remove();
@@ -6331,6 +6477,8 @@ function abrirPosEntrega(id){
     ${ref?`<button id="pe-ct-ok" class="btn full" style="margin-top:6px;background:#1a1a1a;color:#fff;border-color:#1a1a1a;" onclick="mudarContactoCCS('${String(l.id)}')">Mudar contacto</button>`
          :`<div style="font-size:11.5px;color:#b5451b;margin-top:5px;">Este contacto não foi criado pela app: copia o nome e muda-o no iPhone.</div><div style="display:flex;gap:6px;margin-top:6px;"><button class="btn" style="flex:1;" onclick="navigator.clipboard&&navigator.clipboard.writeText(document.getElementById('pe-nome').value);this.textContent='Copiado';">Copiar nome</button><button class="btn" style="flex:1;" onclick="mudarContactoCCS('${String(l.id)}',true)">Já mudei</button></div>`}
     <div id="pe-ct-msg" style="font-size:12px;min-height:14px;margin-top:4px;"></div>`}
+    <div class="sr-lbl">${ref?'DADOS QUE VÃO PARA O CONTACTO':'PARA PÔR NO CONTACTO (TOCA PARA COPIAR)'}</div>
+    <div id="pe-lista">${peListaContactoHTML(l)}</div>
     <div style="font-size:11px;color:#888;margin-top:6px;">Nas notas do contacto fica (podes corrigir):</div>
     <input id="pe-nota-compra" class="sr-in" style="width:100%;font-size:13px;" value="${esc(linhaCompraContacto(l))}">
     ${jaCCS?(ref?`<button id="pe-nota-ok" class="btn full" style="margin-top:6px;" onclick="juntarNotaCompra('${String(l.id)}')">Juntar às notas do contacto</button>`:`<button class="btn full" style="margin-top:6px;" onclick="navigator.clipboard&&navigator.clipboard.writeText(document.getElementById('pe-nota-compra').value);this.textContent='Copiado';">Copiar nota</button>`):''}
@@ -6417,7 +6565,7 @@ async function juntarNotaCompra(id){
   if(!linha)return;
   const btn=document.getElementById('pe-nota-ok');if(btn){btn.disabled=true;btn.textContent='A juntar…';}
   try{
-    const r=await fetch(SCRIPT+'?k='+encodeURIComponent(chaveApp())+'&action=contactoRenomear',{method:'POST',body:JSON.stringify({action:'contactoRenomear',resource:refContacto(l),tel:l.tel||'',email:l.email||'',nome:'',manterNota:true,notaAcrescentar:linha})});
+    const r=await fetch(SCRIPT+'?k='+encodeURIComponent(chaveApp())+'&action=contactoRenomear',{method:'POST',body:JSON.stringify({action:'contactoRenomear',resource:refContacto(l),tel:l.tel||'',email:l.email||'',nome:'',manterNota:true,notaAcrescentar:linha,extras:peExtrasContacto(l)})});
     const j=await r.json();if(!j.ok)throw new Error(j.error||'erro');
     if(!j.notaJunta)throw new Error('o Apps Script publicado é antigo');
     pushNota(l,{data:dstamp(),texto:'📇 Notas do contacto no telemóvel: '+linha});guardar(l);
@@ -6432,12 +6580,15 @@ async function mudarContactoCCS(id,manual){
     const btn=document.getElementById('pe-ct-ok');if(btn){btn.disabled=true;btn.textContent='A mudar…';}
     try{
       const linha=(document.getElementById('pe-nota-compra')?.value||'').trim();
-      const r=await fetch(SCRIPT+'?k='+encodeURIComponent(chaveApp())+'&action=contactoRenomear',{method:'POST',body:JSON.stringify({action:'contactoRenomear',resource:refContacto(l),tel:l.tel||'',email:l.email||'',nome,nota:notaContactoApp(l),notaAcrescentar:linha})});
+      const r=await fetch(SCRIPT+'?k='+encodeURIComponent(chaveApp())+'&action=contactoRenomear',{method:'POST',body:JSON.stringify({action:'contactoRenomear',resource:refContacto(l),tel:l.tel||'',email:l.email||'',nome,nota:notaContactoApp(l),notaAcrescentar:linha,extras:peExtrasContacto(l)})});
       const j=await r.json();if(!j.ok)throw new Error(j.error||'erro desconhecido');
       if(linha){const m2=document.getElementById('pe-nota-msg');if(j.notaJunta){pushNota(l,{data:dstamp(),texto:'📇 Notas do contacto no telemóvel: '+linha});if(m2){m2.style.color='#1e7a4a';m2.textContent='✓ Nota da compra junta ao contacto';}}else if(m2){m2.style.color='#b5451b';m2.textContent='A nota da compra não foi junta: atualiza o Apps Script.';}}
       if(!j.resource||typeof j.nomeFinal!=='string')throw new Error('o Apps Script publicado é antigo');
       if(j.nomeFinal.trim()!==nome)throw new Error('o Google ficou com "'+j.nomeFinal+'"');
       pushNota(l,{data:dstamp(),texto:'📇 Contacto renomeado no telemóvel: '+j.nomeFinal,contacto_ref:j.resource});
+      {const x=peExtrasContacto(l),q=[x.email&&'email',x.empresa&&'empresa',x.nascimento&&'data de nascimento',x.datas.length&&'datas das outras pessoas'].filter(Boolean);
+       if(q.length){if(j.extrasOk===true)pushNota(l,{data:dstamp(),texto:'📇 Contacto completado no Google: '+q.join(', ')});
+       else{const m3=document.getElementById('pe-ct-msg');setTimeout(()=>{if(m3){m3.style.color='#b5451b';m3.textContent='✓ Contacto passou a CCS, mas '+(j.extrasOk?'não consegui juntar '+q.join(', ')+' ('+j.extrasOk+').':'o Apps Script publicado é antigo: '+q.join(', ')+' não foram para o contacto.');}},50);}}}
     }catch(e){if(btn){btn.disabled=false;btn.textContent='Mudar contacto';}if(msg){msg.style.color='#b00020';msg.textContent='Não consegui mudar ('+erroCurto(e)+').';}return;}
   }else{const linha=(document.getElementById('pe-nota-compra')?.value||'').trim();pushNota(l,{data:dstamp(),texto:'📇 Contacto mudado manualmente no telemóvel: '+nome+(linha?' — acrescentar às notas: '+linha:'')});}
   guardar(l);
@@ -7492,11 +7643,11 @@ function _renderFichaBase(l){
     </div>`;}).join('');
 
   const cpIco=`<svg onclick="cpVal(this)" viewBox="0 0 16 16" width="13" height="13" style="cursor:pointer;flex-shrink:0;margin-left:5px;opacity:.35;" fill="currentColor" title="Copiar"><rect x="5" y="1" width="9" height="11" rx="1.5" ry="1.5" fill="none" stroke="currentColor" stroke-width="1.5"/><rect x="1" y="4" width="9" height="11" rx="1.5" ry="1.5" fill="none" stroke="currentColor" stroke-width="1.5"/></svg>`;
-  const cr=(lbl,val)=>val&&val!=='—'&&val!==''&&val!==null&&val!==undefined?`<div class="drow"><span class="dlbl">${lbl}</span><span class="dval" style="display:flex;align-items:center;justify-content:flex-end;gap:2px;"><span data-copy="${String(val).replace(/"/g,'&quot;')}">${val}</span>${cpIco}</span></div>`:'';
+  const cr=(lbl,val)=>val&&val!=='—'&&val!==''&&val!==null&&val!==undefined?`<div class="drow"><span class="dlbl">${lbl}</span><span class="dval" style="display:flex;align-items:center;justify-content:flex-end;gap:2px;"><span class="en-cp" title="Tocar para copiar" onclick="enCopiar(this,event)" data-copy="${String(val).replace(/"/g,'&quot;')}">${val}</span></span></div>`:'';
   const crTel=(lbl,val)=>{
     const clean=telNorm(val);
     const display=formatTelDisplay(val);
-    return`<div class="drow"><span class="dlbl">${lbl}</span><span class="dval" style="display:flex;align-items:center;justify-content:flex-end;gap:2px;"><span data-copy="${clean}">${display}</span>${cpIco}</span></div>`;
+    return`<div class="drow"><span class="dlbl">${lbl}</span><span class="dval" style="display:flex;align-items:center;justify-content:flex-end;gap:2px;"><span class="en-cp" title="Tocar para copiar" onclick="enCopiar(this,event)" data-copy="${clean}">${display}</span></span></div>`;
   };
   // collapse helper
   const col=(id,label,badge,content,defaultOpen=false)=>`
@@ -7553,7 +7704,7 @@ function _renderFichaBase(l){
       <div class="ficha-hero-inner">
       <div class="ficha-av" style="background:rgba(255,255,255,0.15);">${ini(l.nome)}</div>
       <div style="flex:1;min-width:0;">
-        <div class="ficha-name" style="display:flex;align-items:center;gap:6px;"><span data-copy="${String(l.nome).replace(/"/g,'&quot;')}">${l.nome}</span><svg onclick="cpVal(this)" viewBox="0 0 16 16" width="14" height="14" style="cursor:pointer;flex-shrink:0;opacity:.5;" fill="#fff" title="Copiar nome"><rect x="5" y="1" width="9" height="11" rx="1.5" ry="1.5" fill="none" stroke="#fff" stroke-width="1.5"/><rect x="1" y="4" width="9" height="11" rx="1.5" ry="1.5" fill="none" stroke="#fff" stroke-width="1.5"/></svg></div>
+        <div class="ficha-name" style="display:flex;align-items:center;gap:6px;"><span class="en-cp" title="Tocar para copiar" onclick="enCopiar(this,event)" data-copy="${String(l.nome).replace(/"/g,'&quot;')}">${l.nome}</span></div>
         <div class="ficha-sub">${l.opp_id?l.opp_id+(subInfo?' · '+subInfo:''):(subInfo||'')}</div>
         <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
           ${trocaEtiqueta(l)?'<div style="margin-bottom:4px;">'+trocaEtiqueta(l)+'</div>':''}
@@ -7606,7 +7757,7 @@ function _renderFichaBase(l){
       <button onclick="abrirTmplSMS()" class="action-btn"><span>📱</span>SMS</button>
       <button onclick="abrirTmplEmail()" class="action-btn"><span>✉️</span>Email</button>
     </div>
-    <div class="acoes4" style="padding:0 1rem .4rem;"><button onclick="abrirAtendeu('${l.id}')" class="btn-sem-resp btn-atendeu" style="padding:8px 4px;">📞 Atendeu</button><button onclick="abrirSemResposta('${l.id}')" class="btn-sem-resp" style="padding:8px 4px;">📵 Sem resposta</button><button onclick="abrirEnvio('${l.id}','prop')" class="btn-sem-resp" style="padding:8px 4px;border-color:#185FA5;color:#185FA5;background:#eef3fb;" title="Enviei proposta / simulação">📄 Proposta</button><button onclick="abrirPediSim('${l.id}')" class="btn-sem-resp" style="padding:8px 4px;border-color:#6b4fa0;color:#6b4fa0;background:#f3effa;" title="Pedi simulação a uma gestora">🏦 Pedi simulação</button></div>
+    <div class="acoes4" style="padding:0 1rem .4rem;"><button onclick="abrirAtendeu('${l.id}')" class="btn-sem-resp btn-atendeu" style="padding:8px 4px;">📞 Atendeu / respondeu</button><button onclick="abrirSemResposta('${l.id}')" class="btn-sem-resp" style="padding:8px 4px;">📵 Sem resposta</button><button onclick="abrirEnvio('${l.id}')" class="btn-sem-resp" style="padding:8px 4px;border-color:#185FA5;color:#185FA5;background:#eef3fb;" title="Enviei mensagem / proposta / simulação">✉️ Enviei</button><button onclick="abrirPediSim('${l.id}')" class="btn-sem-resp" style="padding:8px 4px;border-color:#6b4fa0;color:#6b4fa0;background:#f3effa;" title="Pedi simulação a uma gestora">🏦 Pedi simulação</button></div>
 
     <!-- COPIAR POS + EDITAR + DESFAZER + REABRIR — tudo junto -->
     <div class="ficha-section" style="padding:.6rem 1rem;display:flex;justify-content:flex-end;gap:8px;flex-wrap:wrap;">
@@ -7862,6 +8013,7 @@ async function addNota(id){
   const agora=new Date();const ds=agora.toLocaleDateString('pt-PT')+' '+agora.toLocaleTimeString('pt-PT',{hour:'2-digit',minute:'2-digit'});
   l.notas=listaSegura(l.notas,true);
   pushNota(l,{data:ds,texto:txt});
+  if(scAtivo(l)&&await scPerguntaRespondeu(l)){scLimpar(l);pushNota(l,{data:ds,texto:'💬 O cliente respondeu (sai de «sem contacto»)'});}
   await guardar(l);
   renderFicha(l);
   setSyncStatus('ok','Nota guardada · '+ds);
@@ -8676,6 +8828,7 @@ function abrirModalSucesso(id){
   document.getElementById('fs-matricula').value='';
   document.getElementById('fs-previsao').value='';
   document.getElementById('fs-titular-nome').value='';document.getElementById('fs-titular-nif').value='';
+  {const tb=document.getElementById('fs-titular-btns');if(tb)tb.innerHTML=botoesTitularPessoas('fs',null)+`<button type="button" class="btn sm" onclick="titularIgualCliente('fs',null,'cliente')">👤 Cliente</button><button type="button" class="btn sm" onclick="titularIgualCliente('fs',null,'empresa')">🏢 Empresa</button>`;}
   {const tr=document.getElementById('fs-troca');if(tr)tr.checked=false;}
   {const lt=leads.find(x=>String(x.id)===String(id));const tc=document.getElementById('fs-tipo-cliente');if(tc)tc.value=(lt&&lt.tipo)||'';}
   {const lr=leads.find(x=>String(x.id)===String(id));const w=document.getElementById('fs-retoma-destino-wrap');if(w){w.innerHTML=retomaDestinoHTML('fs',lr,'','');w.style.display='none';}}
@@ -9888,6 +10041,34 @@ async function apagarTarefa(id){
   renderAtual();
 }
 function fecharImport(){document.getElementById('ov-import').classList.remove('open');document.getElementById('import-input').value='';}
+// ─── NOMES SEM ACENTO NA IMPORTAÇÃO: sugerir a correção (só grava depois de ela escolher) ───
+const NOMES_ACENTO=['António','Antónia','João','Joana','José','Josefa','Luís','Luísa','Fábio','Flávio','Flávia','André','Andreia','Inês','Mónica','Patrícia','Vítor','Gonçalo','Sérgio','Rogério','Júlio','Júlia','César','Bárbara','Ângela','Lúcia','Cláudia','Sónia','Vânia','Tânia','Márcia','Letícia','Hélder','Rúben','Mário','Márcio','Célia','Sílvia','Lígia','Natália','Emília','Glória','Félix','Tomé','Simão','Damião','Sebastião','Estêvão','Valério','Otávio','Jéssica','Verónica','Nélson','Rúben','Ivânia','Fátima','Amélia','Cecília','Conceição','Assunção','Ascensão','Mendonça','Simões','Magalhães','Guimarães','Gonçalves','Araújo','Lourenço','Brandão','Galvão','Falcão','Leitão','Romão','Paixão','Aragão','Camões','Patrício','Sá','São','Trindade','Brás','Estêvão','Agostinho','Gião','Pião','Grilo','Cortês','Tavares','Durães','Antunes','Guimarães','Macedo','Pinheiro','Mourão','Monção','Frazão','Calçada','Bettencourt','Gião','Leão','Melão','Castelão','Sebastião','Abraão','Adrião','Cipriano','Conceiçao'].filter(n=>/[^\x00-\x7f]/.test(n));
+function semAcento(t){return String(t||'').normalize('NFD').replace(/[̀-ͯ]/g,'');}
+const _NOMES_MAPA=(()=>{const m={};NOMES_ACENTO.forEach(n=>{m[semAcento(n).toLowerCase()]=n;});return m;})();
+function nomeSugeridoAcentos(nome){
+  let mudou=false;
+  const out=String(nome||'').split(/(\s+|-)/).map(w=>{
+    if(!w.trim()||w==='-'||/[^\x00-\x7f]/.test(w))return w;
+    const c=_NOMES_MAPA[w.toLowerCase()];if(!c)return w;
+    mudou=true;
+    return w===w.toUpperCase()&&w.length>1?c.toUpperCase():c;
+  }).join('');
+  return mudou&&out!==nome?out:null;
+}
+function perguntarNomeAcentos(nome){
+  const sug=nomeSugeridoAcentos(nome);if(!sug)return Promise.resolve(nome);
+  return new Promise(res=>{
+    const esc=x=>String(x).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/"/g,'&quot;');
+    const ov=document.createElement('div');ov.id='nac-ov';ov.className='sr-ov';ov.style.zIndex='9999';
+    ov.innerHTML=`<div class="sr-box" style="max-width:420px;"><div style="font-size:15px;font-weight:700;">Nome sem acentos</div>
+      <div style="font-size:13px;margin-top:6px;">O nome veio como «${esc(nome)}». Corrigir para:</div>
+      <input id="nac-in" class="sr-in" style="width:100%;margin-top:6px;" value="${esc(sug)}">
+      <div style="display:flex;gap:8px;margin-top:12px;"><button class="btn" style="flex:1;background:#1a1a1a;color:#fff;border-color:#1a1a1a;" id="nac-sim">Sim, corrigir</button><button class="btn" style="flex:1;" id="nac-nao">Não, manter</button></div></div>`;
+    document.body.appendChild(ov);
+    ov.querySelector('#nac-sim').onclick=()=>{const v=(ov.querySelector('#nac-in').value||'').trim()||nome;ov.remove();res(v);};
+    ov.querySelector('#nac-nao').onclick=()=>{ov.remove();res(nome);};
+  });
+}
 let _importandoAgora=false;
 async function importarLead(){
   if(_importandoAgora)return; // impede duplo-toque enviar dois pedidos
@@ -9899,6 +10080,7 @@ async function importarLead(){
   if(!lead.carro&&lead.modelo)lead.carro=lead.modelo;
   lead.kom=normalizarKOM(lead.kom);
   if(!lead.nome||(!lead.tel&&!lead.email)){alert('Código inválido — falta nome, e falta telefone ou email (pelo menos um dos dois é obrigatório).');return;}
+  lead.nome=await perguntarNomeAcentos(lead.nome);
   if(!tipoLeadConhecido(lead.tipo_lead)||lead.tipo_lead==='Tarefa'){
     const t=await escolherTipoLead((lead.tipo_lead?'O código traz o tipo "'+lead.tipo_lead+'", que não está na lista. ':'O código não traz tipo de lead. ')+'Escolhe o tipo para '+lead.nome+'.');
     if(!t){alert('Importação cancelada: falta escolher o tipo de lead.');return;}
@@ -10071,6 +10253,7 @@ async function processarTextoComIA(l, txt){
   const agora=new Date();const ds=agora.toLocaleDateString('pt-PT')+' '+agora.toLocaleTimeString('pt-PT',{hour:'2-digit',minute:'2-digit'});
   l.notas=listaSegura(l.notas,true);
   pushNota(l,{data:ds,texto:txt});
+  if(scAtivo(l)&&await scPerguntaRespondeu(l)){scLimpar(l);pushNota(l,{data:ds,texto:'💬 O cliente respondeu (sai de «sem contacto»)'});}
   await guardar(l);
   renderFicha(l);
   setSyncStatus('ok','Nota guardada · '+ds);
@@ -10227,6 +10410,68 @@ function renderChart(){
   lblsEl.innerHTML=semana.map((d,i)=>`<div class="chart-lbl" style="${i===dow?'font-weight:600;color:#1a1a1a':''}">${dias[d.getDay()]}</div>`).join('');
 }
 
+// ─── LEADS SEM CONTACTO (nunca atenderam): cadência de tentativas ───────────
+// extras.sem_contacto={n,desde,modo:'sr'|'lig'} — n = tentativas feitas. A: T1 →2d→ T2 →2d→ última →1 sem→ fechar?
+// B ("ficou de me ligar" numa lead sem contacto): T1 →1 sem→ "Não voltou a ligar?" (T2) → como A.
+function scDe(l){const e=l&&l.extras;return e&&e.sem_contacto&&e.sem_contacto.n?e.sem_contacto:null;}
+function scAtivo(l){return !!scDe(l)&&!['fechado','sem_retorno','apagada'].includes(l.estado);}
+function scLimpar(l){if(l.extras&&l.extras.sem_contacto){delete l.extras.sem_contacto;return true;}return false;}
+function scSet(l,sc){if(!l.extras||typeof l.extras!=='object')l.extras={};l.extras.sem_contacto=sc;}
+function scHojeISO(){const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');}
+// descrição do próximo passo, depois de feitas n tentativas
+function scProxDesc(n,modo){return n>=3?'Fechar sem resposta?':n===2?'Última mensagem':(modo==='lig'?'Não voltou a ligar? · 2.ª tentativa':'2.ª tentativa · ligar e enviar mensagem');}
+function scProxDias(n,modo){return n>=3?7:(n===1&&modo==='lig')?7:2;}
+// mensagem a enviar NESTA tentativa (a n-ésima)
+function scTmplDe(n,modo){return n===2?(modo==='lig'?'Ficou de me ligar':'2.ª tentativa'):n>=3?'Última mensagem':'';}
+function scTmplTexto(nomeTmpl,lang,canal){
+  const en={'2.ª tentativa':'2nd attempt','Ficou de me ligar':'Said they would call','Última mensagem':'Last message'}[nomeTmpl];
+  const h=new Date().getHours(),sal=lang==='en'?(h<13?'Good morning':'Good afternoon'):(h<13?'Bom dia':'Boa tarde');
+  const lista=lang==='en'?(canal==='email'?TMPLS_EMAIL_EN:TMPLS_WA_EN):(canal==='email'?TMPLS_EMAIL_PT:TMPLS_WA_PT);
+  const t=lista.find(x=>x.label===(lang==='en'?en:nomeTmpl)+' — '+sal);return t?t.body:'';
+}
+function scCopiar(nomeTmpl,lang,canal,btn){
+  const t=scTmplTexto(nomeTmpl,lang,canal);if(!t)return;
+  try{navigator.clipboard.writeText(t);}catch(e){}
+  if(btn){const o=btn.textContent;btn.textContent='Copiado';setTimeout(()=>{btn.textContent=o;},1500);}
+}
+function scBotoesTmpl(nomeTmpl){
+  if(!nomeTmpl)return'';
+  const b=(lang,canal,txt)=>`<button type="button" class="btn sm" onclick="event.stopPropagation();scCopiar('${nomeTmpl}','${lang}','${canal}',this)">${txt}</button>`;
+  return `<div style="display:flex;gap:5px;flex-wrap:wrap;align-items:center;margin-top:5px;" onclick="event.stopPropagation()"><span style="font-size:11.5px;color:#666;">📋 «${nomeTmpl}»:</span>${b('pt','wa','WhatsApp')}${b('pt','email','Email')}${b('en','wa','WA EN')}${b('en','email','Email EN')}</div>`;
+}
+function scCardLinha(l){
+  if(!scAtivo(l))return'';
+  const sc=scDe(l),devido=l.follow_data&&parseDataSegura(l.follow_data)<=HOJE;
+  const base=sc.modo==='lig'&&sc.n===1?'📞 Ficou de ligar · sem notícias desde '+fmtDiaPt(sc.desde):'📵 Tentativa '+sc.n+' · sem resposta desde '+fmtDiaPt(sc.desde);
+  let h=`<div class="sc-linha" style="font-size:12px;color:#8a4b00;background:#fff3e0;border-radius:8px;padding:4px 8px;margin-bottom:6px;"><div>${base}</div>`;
+  if(devido){
+    h+=`<div style="font-weight:700;margin-top:2px;">${scProxDesc(sc.n,sc.modo)}</div>`;
+    if(sc.n>=3)h+=`<div style="display:flex;gap:6px;margin-top:5px;" onclick="event.stopPropagation()"><button type="button" class="btn sm" style="background:#1a1a1a;color:#fff;border-color:#1a1a1a;" onclick="event.stopPropagation();scFechar('${String(l.id)}')">Fechar</button><button type="button" class="btn sm" onclick="event.stopPropagation();scMaisUma('${String(l.id)}')">Dar mais uma oportunidade</button></div>`;
+    else h+=scBotoesTmpl(scTmplDe(sc.n+1,sc.modo));
+  }
+  return h+'</div>';
+}
+function scFechar(id){
+  abrirModalInsucesso(id);
+  const b=[...document.querySelectorAll('#modal-insucesso .opcao-btn')].find(x=>x.textContent.trim()==='Sem resposta');if(b)selInsucesso(b,'Sem resposta');
+}
+function scMaisUma(id){
+  const l=leads.find(x=>String(x.id)===String(id));if(!l)return;
+  pedirFollowAposCancelar(l,'📵 Mais uma oportunidade para '+String(l.nome).replace(/</g,'&lt;')+'.');
+  srEstado.nota='Mais uma oportunidade · sem resposta';srEstado.dias=7;renderSemResposta();
+}
+// Nota manual numa lead sem contacto: perguntar se o cliente respondeu
+function scPerguntaRespondeu(l){
+  return new Promise(res=>{
+    const ov=document.createElement('div');ov.id='scr-ov';ov.className='sr-ov';
+    ov.innerHTML=`<div class="sr-box" style="max-width:380px;"><div style="font-size:15px;font-weight:700;">O cliente respondeu?</div>
+      <div style="font-size:12.5px;color:#666;margin-top:4px;">${String(l.nome).replace(/</g,'&lt;')} está em «sem contacto».</div>
+      <div style="display:flex;gap:8px;margin-top:12px;"><button class="btn" style="flex:1;background:#1a1a1a;color:#fff;border-color:#1a1a1a;" id="scr-sim">Sim</button><button class="btn" style="flex:1;" id="scr-nao">Não</button></div></div>`;
+    document.body.appendChild(ov);
+    ov.querySelector('#scr-sim').onclick=()=>{ov.remove();res(true);};ov.querySelector('#scr-nao').onclick=()=>{ov.remove();res(false);};
+  });
+}
+
 // ─── SEM RESPOSTA / ATENDEU (chamada → nota + follow-up) ────────────────────
 const SR_RES={'Não atendeu':'Não atendeu','Interrompido':'Chamada interrompida','Caixa de correio':'Caixa de correio','Não atribuído':'Número não atribuído'};
 const AT_RES=['Ficou de me ligar quando lhe for conveniente','Pediu para lhe ligar noutra altura','Ainda está a analisar'];
@@ -10243,13 +10488,134 @@ function pedirFollowAposCancelar(l,contexto){
 }
 // ─── ENVIEI PROPOSTA / SIMULAÇÃO: um clique regista e agenda o follow-up ──────
 var _envEst=null;
+// ─── ✉️ ENVIEI: o que escrevi, o que juntei, por onde, assunto e follow-up ───
+const ENV_CANAIS=['WhatsApp','SMS','Email','Em mão'];
+const ENV_ASSUNTOS_BASE=['Follow-up proposta','Pedir dados frota','Sem resposta','Pedir dados retoma','Confirmar interesse'];
+const ENV_FU=[[1,'Amanhã'],[2,'2 dias'],[3,'3 dias'],[7,'1 semana'],[14,'2 semanas']];
+// preferências partilhadas entre aparelhos (Apps Script "prefs"); cópia local para funcionar sem rede
+var _prefs=(()=>{try{return JSON.parse(localStorage.getItem('app_prefs')||'{}')||{};}catch(e){return{};}})();
+async function prefsSync(set){
+  if(set){Object.assign(_prefs,set);try{lsSet('app_prefs',JSON.stringify(_prefs));}catch(e){}}
+  try{
+    const r=await fetch(SCRIPT+'?k='+encodeURIComponent(chaveApp())+'&action=prefs',{method:'POST',body:JSON.stringify({action:'prefs',set:set||null})});
+    const j=await r.json();if(j&&j.ok&&j.prefs&&typeof j.prefs==='object'){_prefs=j.prefs;try{lsSet('app_prefs',JSON.stringify(_prefs));}catch(e){}return true;}
+  }catch(e){}
+  return false;
+}
+function envNorm(t){return String(t||'').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^a-z0-9 ]/g,' ').split(/\s+/).filter(w=>w&&!['de','da','do','das','dos','o','a','os','as','e','ao','à'].includes(w)).join(' ');}
+function envLev(a,b){if(a===b)return 0;const m=a.length,n=b.length;if(!m||!n)return m||n;let p=Array.from({length:n+1},(_,j)=>j);for(let i=1;i<=m;i++){const c=[i];for(let j=1;j<=n;j++)c[j]=Math.min(p[j]+1,c[j-1]+1,p[j-1]+(a[i-1]===b[j-1]?0:1));p=c;}return p[n];}
+// Assuntos usados nas notas de todas as leads: {forma: contagem}, agrupados pela forma normalizada
+function envAssuntosUsados(){
+  const g={};
+  leads.forEach(l=>listaSegura(l.notas).forEach(n=>{const m=String(n&&n.texto||'').match(/ · Assunto: (.+?)(?: — |$)/);if(!m)return;const k=envNorm(m[1]);if(!k)return;(g[k]=g[k]||{n:0,formas:{}}).n++;g[k].formas[m[1].trim()]=(g[k].formas[m[1].trim()]||0)+1;}));
+  return g;
+}
+function envAssuntoForma(g){return Object.entries(g.formas).sort((a,b)=>b[1]-a[1])[0][0];}
+function envAssuntosChips(){
+  const g=envAssuntosUsados(),tir=(_prefs.env_assuntos_tirados||[]).map(envNorm),out=[];
+  ENV_ASSUNTOS_BASE.forEach((a,i)=>{const k=envNorm(a);out.push({a,n:g[k]?g[k].n:0,i});});
+  Object.keys(g).forEach(k=>{if(g[k].n>=3&&!out.some(o=>envNorm(o.a)===k))out.push({a:envAssuntoForma(g[k]),n:g[k].n,i:99});});
+  return out.filter(o=>!tir.includes(envNorm(o.a))).sort((x,y)=>y.n-x.n||x.i-y.i).slice(0,8).map(o=>o.a);
+}
+function envTodosAssuntos(){const g=envAssuntosUsados();const s=new Set(ENV_ASSUNTOS_BASE);Object.values(g).forEach(x=>s.add(envAssuntoForma(x)));return[...s];}
 function abrirEnvio(id,tipo){
-  _envEst={id:String(id),tipo,canais:[],dias:2,nota:''};renderEnvio();
+  const l=leads.find(x=>String(x.id)===String(id));
+  _envEst={id:String(id),junto:tipo==='prop'?['Proposta']:tipo==='sim'?['Simulação']:tipo==='ambas'?['Proposta','Simulação']:[],canais:[],dias:2,data:'',texto:'',assunto:'',outro:false,outroTxt:'',resp:false,respTxt:'',sc:!!(l&&scAtivo(l))};
+  renderEnvio();
+  prefsSync().then(ok=>{if(ok&&_envEst&&document.getElementById('env-ov'))renderEnvio();});
 }
 function envDataISO(dias){
   const d=new Date();d.setHours(0,0,0,0);d.setDate(d.getDate()+dias);
   // dias corridos (ela também trabalha ao fim de semana); a janela mostra sempre em que dia calha
   return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+}
+function envIso(){const e=_envEst;return e.dias==='cal'?(e.data||''):envDataISO(e.dias);}
+function envColar(campo){
+  const el=document.getElementById(campo==='resp'?'env-resp':'env-texto');
+  try{navigator.clipboard.readText().then(t=>{if(!t)return;if(campo==='resp')_envEst.respTxt=t;else _envEst.texto=t;if(el)el.value=t;}).catch(()=>{if(el)el.focus();});}catch(e){if(el)el.focus();}
+}
+function renderEnvio(){
+  const e=_envEst;if(!e)return;const l=leads.find(x=>String(x.id)===e.id);if(!l)return;
+  let ov=document.getElementById('env-ov');if(!ov){ov=document.createElement('div');ov.id='env-ov';ov.className='sr-ov';document.body.appendChild(ov);}
+  const esc=x=>String(x||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/"/g,'&quot;');
+  const chip=(on,txt,js)=>`<button type="button" class="btn sm" style="flex:1;${on?'background:#1a1a1a;color:#fff;border-color:#1a1a1a;':''}" onclick="${js}">${txt}</button>`;
+  const iso=envIso();
+  const assuntos=envAssuntosChips();
+  const achip=a=>{const on=!e.outro&&e.assunto===a;const q=esc(a).replace(/'/g,"\\'");return `<span style="display:inline-flex;align-items:center;border:1px solid ${on?'#1a1a1a':'#ccc'};border-radius:16px;background:${on?'#1a1a1a':'#fff'};color:${on?'#fff':'#1a1a1a'};font-size:12px;"><button type="button" style="border:0;background:none;color:inherit;padding:4px 4px 4px 10px;cursor:pointer;font-size:12px;" onclick="_envEst.outro=false;_envEst.assunto=_envEst.assunto==='${q}'?'':'${q}';renderEnvio()">${esc(a)}</button><button type="button" title="Tirar da lista" style="border:0;background:none;color:inherit;opacity:.55;padding:4px 8px 4px 2px;cursor:pointer;font-size:11px;" onclick="envTirarAssunto('${q}')">✕</button></span>`;};
+  ov.innerHTML=`<div class="sr-box" style="max-width:480px;max-height:92vh;overflow:auto;">
+    <div style="font-size:15px;font-weight:700;">✉️ Enviei</div>
+    <div style="font-size:12px;color:#777;margin-top:2px;">${esc(l.nome)}</div>
+    ${e.sc?`<label style="display:flex;align-items:center;gap:8px;font-size:13px;margin-top:8px;background:#fff3e0;border-radius:8px;padding:.4rem .6rem;cursor:pointer;"><input type="checkbox" ${e.resp?'checked':''} onchange="_envEst.resp=this.checked;renderEnvio()" style="width:17px;height:17px;">💬 O cliente respondeu</label>
+    ${e.resp?`<div style="display:flex;gap:6px;margin-top:6px;"><textarea id="env-resp" class="sr-in" style="flex:1;height:54px;resize:vertical;font-family:inherit;" placeholder="Resposta do cliente" oninput="_envEst.respTxt=this.value">${esc(e.respTxt)}</textarea><button type="button" class="btn sm" onclick="envColar('resp')">📋 Colar</button></div>`:''}`:''}
+    <div class="sr-lbl" style="display:flex;justify-content:space-between;align-items:center;"><span>O QUE ESCREVI</span><button type="button" class="btn sm" onclick="envColar('texto')">📋 Colar</button></div>
+    <textarea id="env-texto" class="sr-in" style="width:100%;height:70px;resize:vertical;font-family:inherit;" placeholder="Cola aqui a mensagem que enviaste (opcional)" oninput="_envEst.texto=this.value">${esc(e.texto)}</textarea>
+    <div class="sr-lbl">JUNTO (opcional)</div>
+    <div style="display:flex;gap:6px;">${['Proposta','Simulação'].map(j=>chip(e.junto.includes(j),j,`envJunto('${j}')`)).join('')}</div>
+    <div class="sr-lbl">POR ONDE</div>
+    <div style="display:flex;gap:6px;">${ENV_CANAIS.map(c=>chip(e.canais.includes(c),c,`envCanal('${c}')`)).join('')}</div>
+    <div class="sr-lbl">ASSUNTO (opcional)</div>
+    <div style="display:flex;gap:6px;flex-wrap:wrap;">${assuntos.map(achip).join('')}<button type="button" class="btn sm" style="${e.outro?'background:#1a1a1a;color:#fff;border-color:#1a1a1a;':''}" onclick="_envEst.outro=!_envEst.outro;if(_envEst.outro)_envEst.assunto='';renderEnvio();if(_envEst.outro)setTimeout(()=>document.getElementById('env-outro')?.focus(),0)">+ Outro</button></div>
+    ${e.outro?`<input id="env-outro" class="sr-in" list="env-outro-lista" style="width:100%;margin-top:6px;" placeholder="Assunto" value="${esc(e.outroTxt)}" oninput="_envEst.outroTxt=this.value"><datalist id="env-outro-lista">${envTodosAssuntos().map(a=>`<option value="${esc(a)}">`).join('')}</datalist>`:''}
+    <div class="sr-lbl">FOLLOW-UP</div>
+    <div style="display:flex;gap:6px;flex-wrap:wrap;">${ENV_FU.map(o=>chip(e.dias===o[0],o[1],`_envEst.dias=${o[0]};renderEnvio()`)).join('')}${chip(e.dias==='cal','📅 Outra data',`_envEst.dias='cal';renderEnvio()`)}</div>
+    ${e.dias==='cal'?`<input type="date" class="sr-in" style="margin-top:6px;" value="${e.data}" onchange="_envEst.data=this.value;renderEnvio()">`:''}
+    <div style="font-size:12px;color:#555;margin-top:6px;">Fica para <b>${iso?new Date(iso+'T12:00').toLocaleDateString('pt-PT',{weekday:'long'})+', '+fmtDiaPt(iso):'escolhe o dia'}</b></div>
+    <div id="env-err" style="color:#b00020;font-size:12px;min-height:14px;margin-top:4px;"></div>
+    <div style="display:flex;gap:8px;margin-top:.4rem;">
+      <button class="btn" style="flex:1;" onclick="document.getElementById('env-ov').remove();_envEst=null;">Cancelar</button>
+      <button class="btn" style="flex:2;background:#1a1a1a;color:#fff;border-color:#1a1a1a;" onclick="confirmarEnvio()">Guardar</button>
+    </div></div>`;
+}
+function envJunto(j){const e=_envEst;if(!e)return;const i=e.junto.indexOf(j);if(i>=0)e.junto.splice(i,1);else e.junto.push(j);e.junto.sort((a,b)=>a==='Proposta'?-1:1);renderEnvio();}
+// "Por onde": pode escolher mais do que um (toca outra vez para tirar)
+function envCanal(c){const e=_envEst;if(!e)return;const i=e.canais.indexOf(c);if(i>=0)e.canais.splice(i,1);else e.canais.push(c);e.canais.sort((a,b)=>ENV_CANAIS.indexOf(a)-ENV_CANAIS.indexOf(b));renderEnvio();}
+function envTirarAssunto(a){
+  if(!confirm('Tirar «'+a+'» da lista de assuntos?'))return;
+  const t=(_prefs.env_assuntos_tirados||[]).slice();if(!t.map(envNorm).includes(envNorm(a)))t.push(a);
+  if(_envEst&&_envEst.assunto===a)_envEst.assunto='';
+  prefsSync({env_assuntos_tirados:t});renderEnvio();
+}
+function envJuntar(lista){return lista.length>1?lista.slice(0,-1).join(', ')+' e '+lista[lista.length-1]:(lista[0]||'');}
+// assunto escrito muito parecido com um que já existe → "Queria dizer «…»?"
+function envParecido(txt){
+  const k=envNorm(txt);if(!k)return null;
+  for(const a of envTodosAssuntos()){const ka=envNorm(a);if(ka===k)return a===txt.trim()?null:a;}
+  for(const a of envTodosAssuntos()){const ka=envNorm(a);if(envLev(ka,k)<=Math.max(1,Math.floor(Math.min(ka.length,k.length)/6)))return a;}
+  return null;
+}
+function envPergunta(sug){
+  return new Promise(res=>{
+    const ov=document.createElement('div');ov.id='envq-ov';ov.className='sr-ov';
+    ov.innerHTML=`<div class="sr-box" style="max-width:380px;"><div style="font-size:15px;font-weight:700;">Queria dizer «${String(sug).replace(/</g,'&lt;')}»?</div>
+      <div style="display:flex;gap:8px;margin-top:12px;"><button class="btn" style="flex:1;background:#1a1a1a;color:#fff;border-color:#1a1a1a;" id="envq-sim">Sim</button><button class="btn" style="flex:1;" id="envq-nao">Não, é outro</button></div></div>`;
+    document.body.appendChild(ov);
+    ov.querySelector('#envq-sim').onclick=()=>{ov.remove();res(true);};ov.querySelector('#envq-nao').onclick=()=>{ov.remove();res(false);};
+  });
+}
+async function confirmarEnvio(){
+  const e=_envEst;if(!e)return;const l=leads.find(x=>String(x.id)===e.id);if(!l)return;
+  const err=m=>{const x=document.getElementById('env-err');if(x)x.textContent=m;};
+  const iso=envIso();if(!iso)return err('Escolhe a data do follow-up.');
+  let assunto=e.outro?String(e.outroTxt||'').trim():e.assunto;
+  if(e.outro&&assunto){const sug=envParecido(assunto);if(sug&&await envPergunta(sug))assunto=sug;}
+  const ov=document.getElementById('env-ov');if(ov)ov.remove();
+  const ds=dstamp(),hoje=new Date().toLocaleDateString('pt-PT',{day:'2-digit',month:'2-digit'});
+  const texto=String(e.texto||'').trim(),porQ=e.canais.length?' por '+envJuntar(e.canais):'';
+  if(e.resp){scLimpar(l);pushNota(l,{data:ds,texto:'💬 O cliente respondeu'+(String(e.respTxt||'').trim()?': '+String(e.respTxt).trim():'')});}
+  const temEnvio=texto||e.junto.length||e.canais.length||assunto||!e.resp;
+  if(temEnvio){
+    const pr=e.junto.includes('Proposta'),si=e.junto.includes('Simulação');
+    const cab=pr&&si?'📄 Proposta e simulação enviadas':pr?'📄 Proposta enviada':si?'💶 Simulação enviada':'✉️ Mensagem enviada';
+    pushNota(l,{data:ds,texto:cab+porQ+(assunto?' · Assunto: '+assunto:'')+(texto?' — '+texto:'')});
+  }
+  const ii=e.junto.length?(e.junto.length>1?'proposta e simulação enviadas':e.junto[0]==='Proposta'?'proposta enviada':'simulação enviada'):'';
+  const fuTxt=assunto?assunto+' — enviado'+porQ+' a '+hoje:ii?'Follow-up da '+ii+porQ+' a '+hoje:'Follow-up — mensagem enviada'+porQ+' a '+hoje;
+  l.follow_data=iso;l.follow_hora='';l.follow_nota=fuTxt;
+  if(!['fechado','sem_retorno','td_agendado'].includes(l.estado))l.estado='follow_up';
+  pushNota(l,{data:ds,texto:'📅 Follow-up agendado para o dia '+iso.split('-').reverse().join('/')+' com a descrição "'+fuTxt+'"'});
+  guardar(l);renderAtual();if(fichaId===String(l.id))renderFicha(l);
+  setSyncStatus('ok','✓ Registado · follow-up '+fmtDiaPt(iso));
+  _envEst=null;
 }
 // ─── PEDI SIMULAÇÃO (a uma gestora) → follow-up para ligar ao cliente ───
 var _simEst=null;
@@ -10300,54 +10666,12 @@ function confirmarPediSim(){
   setSyncStatus('ok','✓ Registado · follow-up '+fmtDiaPt(iso));
   _simEst=null;
 }
-function renderEnvio(){
-  const e=_envEst;if(!e)return;const l=leads.find(x=>String(x.id)===e.id);if(!l)return;
-  let ov=document.getElementById('env-ov');if(!ov){ov=document.createElement('div');ov.id='env-ov';ov.className='sr-ov';document.body.appendChild(ov);}
-  const titulo='📄 Enviei';
-  const chip=(on,txt,js)=>`<button type="button" class="btn sm" style="flex:1;${on?'background:#1a1a1a;color:#fff;border-color:#1a1a1a;':''}" onclick="${js}">${txt}</button>`;
-  const opts=[[1,'Amanhã'],[2,'2 dias'],[3,'3 dias'],[7,'1 semana']];
-  const iso=envDataISO(e.dias);
-  ov.innerHTML=`<div class="sr-box" style="max-width:440px;">
-    <div style="font-size:15px;font-weight:700;">${titulo}</div>
-    <div style="font-size:12px;color:#777;margin-top:2px;">${String(l.nome).replace(/</g,'&lt;')}</div>
-    <div class="sr-lbl">O QUÊ</div>
-    <div style="display:flex;gap:6px;">${[['prop','Proposta'],['sim','Simulação'],['ambas','As duas']].map(o=>chip(e.tipo===o[0],o[1],`_envEst.tipo='${o[0]}';renderEnvio()`)).join('')}</div>
-    <div class="sr-lbl">ENVIADA POR</div>
-    <div style="display:flex;gap:6px;">${['Email','WhatsApp','Em mão'].map(c=>chip(e.canais.includes(c),c,`envCanal('${c}')`)).join('')}</div>
-    <div class="sr-lbl">FOLLOW-UP</div>
-    <div style="display:flex;gap:6px;">${opts.map(o=>chip(e.dias===o[0],o[1],`_envEst.dias=${o[0]};renderEnvio()`)).join('')}</div>
-    <div style="font-size:12px;color:#555;margin-top:6px;">Fica para <b>${iso?new Date(iso+'T12:00').toLocaleDateString('pt-PT',{weekday:'long'})+', '+fmtDiaPt(iso):''}</b></div>
-    <div class="sr-lbl">NOTA (opcional)</div>
-    <input id="env-nota" class="sr-in" style="width:100%;" placeholder="Ex: GLC 300 e, 62.500 €, 48 meses" value="${String(e.nota||'').replace(/"/g,'&quot;')}" oninput="_envEst.nota=this.value">
-    <div style="display:flex;gap:8px;margin-top:.8rem;">
-      <button class="btn" style="flex:1;" onclick="document.getElementById('env-ov').remove()">Cancelar</button>
-      <button class="btn" style="flex:2;background:#1a1a1a;color:#fff;border-color:#1a1a1a;" onclick="confirmarEnvio()">Guardar</button>
-    </div></div>`;
-}
-// "Enviada por": pode escolher mais do que um (toca outra vez para tirar)
-function envCanal(c){const e=_envEst;if(!e)return;const i=e.canais.indexOf(c);if(i>=0)e.canais.splice(i,1);else e.canais.push(c);e.canais.sort((a,b)=>['Email','WhatsApp','Em mão'].indexOf(a)-['Email','WhatsApp','Em mão'].indexOf(b));renderEnvio();}
-function confirmarEnvio(){
-  const e=_envEst;if(!e)return;const l=leads.find(x=>String(x.id)===e.id);if(!l)return;
-  const ov=document.getElementById('env-ov');if(ov)ov.remove();
-  const ds=dstamp(),iso=envDataISO(e.dias),hoje=new Date().toLocaleDateString('pt-PT',{day:'2-digit',month:'2-digit'});
-  const oQue=e.tipo==='ambas'?'Proposta e simulação de financiamento':e.tipo==='sim'?'Simulação de financiamento':'Proposta';
-  const pl=e.tipo==='ambas';
-  const nota=String(e.nota||'').trim();
-  pushNota(l,{data:ds,texto:(e.tipo==='sim'?'💶 ':'📄 ')+oQue+(pl?' enviadas':' enviada')+(e.canais.length?' por '+(e.canais.length>1?e.canais.slice(0,-1).join(', ')+' e '+e.canais[e.canais.length-1]:e.canais[0]):'')+(nota?' — '+nota:'')});
-  const fuTxt='Follow-up '+(pl?'da proposta e simulação enviadas':e.tipo==='sim'?'da simulação enviada':'da proposta enviada')+' a '+hoje;
-  l.follow_data=iso;l.follow_hora='';l.follow_nota=fuTxt;
-  if(!['fechado','sem_retorno','td_agendado'].includes(l.estado))l.estado='follow_up';
-  pushNota(l,{data:ds,texto:'📅 Follow-up agendado para o dia '+iso.split('-').reverse().join('/')+' com a descrição "'+fuTxt+'"'});
-  guardar(l);renderAtual();if(fichaId===String(l.id))renderFicha(l);
-  setSyncStatus('ok','✓ Registado · follow-up '+fmtDiaPt(iso));
-  _envEst=null;
-}
 function abrirSemResposta(id){srAbrir({modo:'sr',id:String(id),res:'Não atendeu',env:[],fase:null,dias:null,data:'',hora:'',nota:''});}
 function abrirAtendeu(id){srAbrir({modo:'at',id:String(id),res:null,env:[],fase:null,dias:null,data:'',hora:'',nota:''});}
 function srTexto(){
   const st=srEstado;
   if(st.modo==='fu')return st.nota.trim();
-  if(st.modo==='at'){const p=[st.res,st.nota.trim()].filter(Boolean);return p.join(' — ');}
+  if(st.modo==='at'){const p=[st.res,st.nota.trim()].filter(Boolean);const c=st.canal&&st.canal!=='Chamada'?'Respondeu por '+st.canal:'';return(c?[c,...p]:p).join(' — ');}
   const e=st.env.map(x=>x==='Email'?'email':x);
   return SR_RES[st.res]+(e.length?' — '+e.join(' + '):'');
 }
@@ -10358,7 +10682,18 @@ function srDataISO(){
   const d=new Date();d.setDate(d.getDate()+st.dias);
   return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
 }
-function srSet(k,v){srEstado[k]=v;renderSemResposta();}
+function srSet(k,v){srEstado[k]=v;if(k==='res')srAjusteRes();renderSemResposta();}
+// Sem contacto: a próxima tentativa desta lead (1, 2, 3…) e o modo da cadência
+function srScProx(){const l=leads.find(x=>String(x.id)===srEstado.id);const sc=l&&scAtivo(l)?scDe(l):null;return{n:(sc?sc.n:0)+1,modo:sc?sc.modo||'sr':'sr',sc};}
+function srFase1c(){const st=srEstado,p=srScProx();st.fase='1c';st.dias=scProxDias(p.n,p.modo);if(st.fuTxt==null||st._fuAuto){st.fuTxt=scProxDesc(p.n,p.modo);st._fuAuto=true;}renderSemResposta();}
+function srFaseNeg(){const st=srEstado;st.fase='neg';st.dias=1;if(st._fuAuto){st.fuTxt=null;st._fuAuto=false;}renderSemResposta();}
+// Atendeu "Ficou de me ligar…" numa lead ainda sem contacto: conta como 1.ª tentativa (follow-up a 1 semana)
+function scLigQualifica(l){return !!l&&l.estado==='contactar'&&!scAtivo(l);}
+function srAjusteRes(){
+  const st=srEstado;if(st.modo!=='at')return;const l=leads.find(x=>String(x.id)===st.id);
+  if(st.res===AT_RES[0]&&scLigQualifica(l)){st.dias=7;if(st.fuTxt==null||st._fuAuto){st.fuTxt=scProxDesc(1,'lig');st._fuAuto=true;}}
+  else if(st._fuAuto){st.fuTxt=null;st._fuAuto=false;}
+}
 function renderSemResposta(){
   const ov=document.getElementById('sr-ov');if(!ov)return;
   const st=srEstado,fu=st.modo==='fu',at=st.modo==='at'||fu;
@@ -10368,10 +10703,11 @@ function renderSemResposta(){
   const dTxt=iso?new Date(iso+'T12:00').toLocaleDateString('pt-PT',{weekday:'long',day:'2-digit',month:'2-digit'})+(st.hora?' às '+st.hora:''):(at?'escolhe o dia':'escolhe a fase ou o dia');
   const txt=srTexto();
   ov.innerHTML=`<div class="sr-box">
-    <div style="font-size:15px;font-weight:700;">${fu?'📅 Novo follow-up':at?'📞 Atendeu':'📵 Sem resposta'}</div>
+    <div style="font-size:15px;font-weight:700;">${fu?'📅 Novo follow-up':at?'📞 Atendeu / respondeu':'📵 Sem resposta'}</div>
+    ${at&&!fu?`<div class="sr-lbl">POR ONDE</div><div class="sr-chips">${['Chamada','WhatsApp','Email','SMS'].map(c=>chip(c,(st.canal||'Chamada')===c,`srSet('canal','${c}')`)).join('')}</div>`:''}
     ${fu?`<div style="font-size:12px;color:#666;margin-top:4px;line-height:1.45;">${st.contexto||''}</div>`:''}
     ${at?'':`<div class="sr-lbl">FASE</div>
-    <div class="sr-chips">${chip('1.º contacto',st.fase==='1c',"srEstado.fase='1c';srEstado.dias=2;renderSemResposta()")}${chip('Em negociação',st.fase==='neg',"srEstado.fase='neg';srEstado.dias=1;renderSemResposta()")}</div>`}
+    <div class="sr-chips">${chip('1.º contacto',st.fase==='1c',"srFase1c()")}${chip('Em negociação',st.fase==='neg',"srFaseNeg()")}</div>${st.fase==='1c'?(()=>{const p=srScProx();return `<div style="font-size:12px;color:#8a4b00;margin-top:6px;">📵 ${p.n}.ª tentativa${p.n>=3?' (última mensagem)':''}</div>`+scBotoesTmpl(scTmplDe(p.n,p.modo));})():''}`}
     ${fu?'':`<div class="sr-lbl">O QUE ACONTECEU</div>`}
     <div class="sr-chips">${fu?'':(at?AT_RES:Object.keys(SR_RES)).map(r=>chip(r,st.res===r,at?`srSet('res',srEstado.res==='${esc(r)}'?null:'${esc(r)}')`:`srSet('res','${esc(r)}')`)).join('')}</div>
     ${at?`<div class="sr-lbl" style="display:flex;justify-content:space-between;align-items:center;"><span>${fu?'DESCRIÇÃO DO FOLLOW-UP (OBRIGATÓRIA)':'NOTA (OPCIONAL)'}</span>${fu?fuHistBtn('sr-nota',st.id):''}</div>
@@ -10405,6 +10741,10 @@ function confirmarSemResposta(){
   const l=leads.find(x=>String(x.id)===st.id);const ov=document.getElementById('sr-ov');if(ov)ov.remove();if(!l)return;
   const ds=dstamp();
   if(st.modo!=='fu')pushNota(l,{data:ds,texto:txt});
+  // cadência das leads sem contacto
+  if(st.modo==='sr'&&st.fase==='1c'){const p=srScProx();scSet(l,{n:p.n,desde:p.sc?p.sc.desde:scHojeISO(),modo:p.modo});}
+  else if(st.modo==='sr'&&st.fase==='neg')scLimpar(l);
+  else if(st.modo==='at'){if(st.res===AT_RES[0]&&scLigQualifica(l))scSet(l,{n:1,desde:scHojeISO(),modo:'lig'});else if(scLimpar(l))pushNota(l,{data:ds,texto:'💬 O cliente respondeu (sai de «sem contacto»)'});}
   const fuTxt=(st.modo!=='fu'&&st.fuTxt!=null&&st.fuTxt.trim())?st.fuTxt.trim():txt;
   l.follow_data=st.hora?iso+'T'+st.hora:iso;l.follow_hora=st.hora||'';l.follow_nota=fuTxt;
   if(!['fechado','sem_retorno','td_agendado'].includes(l.estado))l.estado='follow_up';
@@ -10484,6 +10824,7 @@ async function criarLeadPorVoz(txt){
       criarLeadEmergencia(txt);
       return;
     }
+    p.nome=await perguntarNomeAcentos(p.nome);
     const telClean=formatTelClean(p.tel);
     const nomeNorm=(p.nome||'').trim().toLowerCase();
     const dup=leads.find(l=>l.tipo_lead!=='Tarefa'&&mesmoContacto({tel:p.tel,email:p.email||''},l));
