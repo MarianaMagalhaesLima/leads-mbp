@@ -175,6 +175,9 @@ body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;backgrou
 
 /* ── BOTÕES DE AÇÃO 4 em grelha ── */
 .action-grid-4{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;padding:.75rem 1rem;background:#fff;border-bottom:1px solid #e8e6e1;}
+.ficha-ge{grid-column:1/-1;display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:2px;}
+.ficha-ge label{display:block;font-size:10.5px;color:#888;margin-bottom:2px;}
+.ficha-ge select{width:100%;margin:0;padding:6px 8px;font-size:13px;}
 .action-btn{display:flex;flex-direction:column;align-items:center;gap:3px;padding:9px 4px;border:1px solid #e8e6e1;border-radius:10px;cursor:pointer;background:#fff;font-family:inherit;font-size:10px;color:#1a1a1a;text-decoration:none;}
 .action-btn:active{background:#f5f4f2;}
 .acoes4{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;}
@@ -346,6 +349,7 @@ body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;backgrou
   /* Botões de contacto: compactos e em linha, não esticados */
   .action-grid-4{display:flex;gap:8px;padding:.85rem 0;}
   .action-btn{flex:0 0 auto;flex-direction:row;padding:8px 16px;font-size:12px;gap:6px;}
+  .ficha-ge{grid-column:auto!important;margin-left:auto;margin-top:0!important;flex:1 1 360px;max-width:440px;min-width:0;margin-right:16px;}
 
   /* Dados: 3 colunas fixas, agrupadas por tema (não por ordem automática) */
   .dados-section{display:grid;grid-template-columns:repeat(3,1fr);column-gap:28px;row-gap:0;align-items:start;}
@@ -3184,7 +3188,7 @@ const SYNC_QUEUE_KEY='leads_sync_queue';
 // que chegue depois de uma mais recente (ex: a fila a reenviar uma cópia antiga depois de já teres fechado a lead).
 const DEV_ID=(()=>{try{let d=localStorage.getItem('dev_id');if(!d){d='d'+Date.now().toString(36)+Math.random().toString(36).slice(2,7);localStorage.setItem('dev_id',d);}return d;}catch(e){return 'd-sem-storage';}})();
 // Versão da app enviada em cada gravação: o servidor recusa gravações de versões antigas (com a falha das cópias antigas)
-const VERSAO_APP='2.3.384';
+const VERSAO_APP='2.3.385';
 // O número da versão no ecrã e no separador vem sempre daqui (antes estava escrito à mão e ficava para trás)
 (function(){const v='v'+VERSAO_APP;try{document.title='Leads MBP '+v;document.querySelectorAll('.app-version').forEach(e=>e.textContent=v+' 🔄');const b=document.getElementById('versao-btn');if(b)b.textContent='🔄 '+v;}catch(e){}})();
 function paraEnvio(lead,mud){const o={...lead,extras:{...((lead.extras&&typeof lead.extras==='object')?lead.extras:{}),_ts:lead._localTs||Date.now(),_dev:DEV_ID}};delete o._mudou;delete o._full;delete o._qver;if(mud)o._mudou=mud;o._ver=VERSAO_APP;return o;}
@@ -5695,7 +5699,7 @@ function abrirModalEntrega(id){
           ${Object.keys(EMAIL_GESTORAS).map(n=>`<option ${ei.gestora_entrega===n?'selected':''}>${n}</option>`).join('')}
         </select>
       </div>
-      <div class="ffield"><label class="flabel">Gestora do cliente</label>
+      <div class="ffield"><label class="flabel" style="display:flex;justify-content:space-between;align-items:center;">Gestora do cliente${(l.financiamento_gestora||leadEspecialista(l))?`<span onclick="enUsarDaLead('${String(l.id)}')" style="cursor:pointer;color:#185FA5;font-weight:600;font-size:11px;">Usar os da lead</span>`:''}</label>
         <select class="finput" id="en-gestora-cliente">
           <option value="">— Selecionar —</option>
           <option value="Igual" ${ei.gestora_cliente==='Igual'?'selected':''}>Igual à da entrega</option>
@@ -7241,6 +7245,30 @@ const EMAIL_RECECIONISTAS_VLP=[{nome:'Vânia Duarte',email:'vania.duarte@soccsan
 const EMAIL_ESPECIALISTAS_VLP={'Abílio Costa':'abilio.costa@soccsantos.pt','Nuno Oliveira':'nuno.oliveira@soccsantos.pt','Rui Sousa':'rui.sousa@soccsantos.pt'};
 // Lista para escolher o especialista de produto (inclui o Ricardo Mendes). Os convites opcionais continuam a ser só os três de cima.
 const ESPECIALISTAS_PRODUTO=Object.assign({},EMAIL_ESPECIALISTAS_VLP,{'Ricardo Mendes':'ricardo.mendes@soccsantos.pt'});
+// ─── Ficha: gestora e especialista sempre à vista, ao lado dos botões de contacto ───
+function leadEspecialista(l){return String((l&&l.extras&&l.extras.especialista)||'');}
+function fichaGEHTML(l){
+  const esc=x=>String(x||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/"/g,'&quot;');
+  const g=l.financiamento_gestora||'',e=leadEspecialista(l),id=String(l.id);
+  const gs=Object.keys(EMAIL_GESTORAS),es=Object.keys(ESPECIALISTAS_PRODUTO);
+  const op=(lista,v)=>'<option value="">— Selecionar —</option>'+(v&&!lista.includes(v)?`<option selected>${esc(v)}</option>`:'')+lista.map(n=>`<option${n===v?' selected':''}>${esc(n)}</option>`).join('');
+  const td=!e&&l.td_esp&&es.includes(l.td_esp)?`<div style="font-size:11px;color:#185FA5;margin-top:2px;cursor:pointer;" onclick="fichaSetGE('${id}','esp','${esc(l.td_esp).replace(/'/g,"\\'")}')">TD com ${esc(l.td_esp)} · usar</div>`:'';
+  return `<div class="ficha-ge"><div><label>Gestora do cliente</label><select class="finput" id="ficha-gestora" onchange="fichaSetGE('${id}','gestora',this.value)">${op(gs,g)}</select></div><div><label>Especialista de produto</label><select class="finput" id="ficha-especialista" onchange="fichaSetGE('${id}','esp',this.value)">${op(es,e)}</select>${td}</div></div>`;
+}
+function fichaSetGE(id,qual,v){
+  const l=leads.find(x=>String(x.id)===String(id));if(!l)return;
+  if(qual==='gestora'){if((l.financiamento_gestora||'')===v)return;l.financiamento_gestora=v;pushNota(l,{data:dstamp(),texto:'👩‍💼 Gestora do cliente: '+(v||'—')});}
+  else{if(leadEspecialista(l)===v)return;if(!l.extras||typeof l.extras!=='object')l.extras={};l.extras.especialista=v;pushNota(l,{data:dstamp(),texto:'🧑‍🔧 Especialista de produto: '+(v||'—')});}
+  guardar(l);try{renderFicha(l);}catch(e){}
+}
+// Entrega: "Usar os da lead" preenche gestora do cliente e especialista (só quando ela toca)
+function enUsarDaLead(id){
+  const l=leads.find(x=>String(x.id)===String(id));if(!l)return;
+  const g=document.getElementById('en-gestora-cliente'),e=document.getElementById('en-especialista');
+  if(g&&l.financiamento_gestora&&[...g.options].some(o=>o.value===l.financiamento_gestora))g.value=l.financiamento_gestora;
+  const le=leadEspecialista(l);if(e&&le&&[...e.options].some(o=>o.value===le)){e.value=le;const m=document.getElementById('en-especialista-mirror');if(m)m.textContent=le;}
+  document.getElementById('entrega-form')?.dispatchEvent(new Event('change',{bubbles:true}));
+}
 const EMAIL_GESTORAS={'Diana Sousa':'diana.sousa@soccsantos.pt','Paula Alexandra':'paula.alexandra@soccsantos.pt','Raquel Magalhães':'raquel.magalhaes@soccsantos.pt','Vera Teles':'vera.teles@soccsantos.pt'};
 const EMAIL_RICARDO_MENDES={nome:'Ricardo Mendes',email:'ricardo.mendes@soccsantos.pt'};
 const EMAIL_DEP_USADOS={nome:'Departamento de Usados',email:'dep_bo_usados@soccsantos.pt'};
@@ -7761,6 +7789,7 @@ function _renderFichaBase(l){
       <button onclick="abrirTmplWA()" class="action-btn"><span>💬</span>WhatsApp</button>
       <button onclick="abrirTmplSMS()" class="action-btn"><span>📱</span>SMS</button>
       <button onclick="abrirTmplEmail()" class="action-btn"><span>✉️</span>Email</button>
+      ${fichaGEHTML(l)}
     </div>
     <div class="acoes4" style="padding:0 1rem .4rem;"><button onclick="abrirAtendeu('${l.id}')" class="btn-sem-resp btn-atendeu" style="padding:8px 4px;">📞 Atendeu / respondeu</button><button onclick="abrirSemResposta('${l.id}')" class="btn-sem-resp" style="padding:8px 4px;">📵 Sem resposta</button><button onclick="abrirEnvio('${l.id}')" class="btn-sem-resp" style="padding:8px 4px;border-color:#185FA5;color:#185FA5;background:#eef3fb;" title="Enviei mensagem / proposta / simulação">✉️ Enviei</button><button onclick="abrirPediSim('${l.id}')" class="btn-sem-resp" style="padding:8px 4px;border-color:#6b4fa0;color:#6b4fa0;background:#f3effa;" title="Pedir simulação a uma gestora (abre o email e marca o follow-up)">🏦 Pedir simulação</button></div>
 
