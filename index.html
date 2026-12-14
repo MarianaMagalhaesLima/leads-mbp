@@ -468,6 +468,34 @@ body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;backgrou
   .fc-dir .dados-section{display:block!important;}
   .fc-dir .dados-section .drow{display:flex;justify-content:space-between;gap:10px;}
 }
+
+/* 2.4.3 */
+.acoes-fx{display:flex!important;gap:8px;padding:0!important;grid-template-columns:none!important;}
+.afx{height:36px!important;padding:0 16px;font-size:13px!important;}
+.hero-contact button{width:44px;height:44px;padding:0;display:flex;align-items:center;justify-content:center;}
+.action-btn.ab-ic{display:flex;align-items:center;justify-content:center;color:#1a1a1a;min-height:44px;}
+@media (max-width:600px){.acoes-fx{width:100%;}.acoes-fx .afx{flex:1;padding:0 6px;}}
+/* 2.4.6 — cabeçalho baixo e follow-up compacto */
+.fh-linha{display:flex;align-items:center;gap:6px;flex-wrap:wrap;}
+.fh-linha .ficha-badge{margin-top:0;font-size:10.5px;}
+.ficha-hero{padding:.6rem 1rem .6rem!important;}
+#ov-ficha .ficha-hero{padding-top:1.75rem!important;}
+.ficha-hero .ficha-sub{margin-top:2px;}
+.hero-contact button{width:38px!important;height:38px!important;}
+.fu-box{border-radius:10px;padding:.5rem .55rem;}
+.fu-l1{display:flex;align-items:center;gap:6px;flex-wrap:wrap;}
+.fu-l1 .finput{margin-bottom:0;padding:.35rem .5rem;font-size:13px;}
+.fu-data{width:138px;flex:0 0 auto;}
+.fu-hora{width:92px;flex:0 0 auto;}
+.fu-x{background:none;border:none;color:#bbb;cursor:pointer;font-size:15px;padding:0;}
+.fu-desc{flex:1 1 170px;min-width:0;}
+.fu-sugb{padding:3px 7px!important;font-size:11px!important;}
+.fu-guardar{padding:.4rem .9rem!important;font-size:13px!important;}
+.fu-outlook{padding:.4rem .55rem!important;font-size:13px!important;border-color:#185FA5!important;}
+.fu-l2{display:flex;flex-wrap:nowrap;gap:4px;margin-top:6px;align-items:center;}
+.fu-rap{flex:1 1 auto;font-family:inherit;font-size:11.5px;padding:4px 4px;white-space:nowrap;border-radius:14px;border:1px solid #2e7d32;background:#2e7d32;color:#fff;cursor:pointer;}
+.fu-l2 .btn{flex:0 0 auto;}
+@media(max-width:360px){.fu-l2{flex-wrap:wrap;}}
 </style>
 </head>
 <body>
@@ -765,6 +793,7 @@ body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;backgrou
       <div id="fs-pag-aviso" style="font-size:11.5px;color:#999;margin-top:3px;"></div>
       <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:8px;font-size:13px;">
         <span style="font-weight:600;">Sinal</span>
+        <select class="finput" id="fs-sinal-tipo" style="margin:0;width:auto;font-size:12px;padding:5px 8px;" onchange="sinalTipoMudou('fs-sinal-tipo')"><option value="">Dinheiro</option><option value="retoma">Retoma entregue</option></select>
         <span style="display:flex;align-items:center;gap:4px;"><input class="finput" id="fs-sinal-valor" inputmode="decimal" placeholder="0" style="margin:0;width:90px;">€</span>
         <label style="display:flex;align-items:center;gap:6px;cursor:pointer;"><input type="checkbox" id="fs-sinal-conf" style="width:18px;height:18px;">Sinal confirmado</label>
       </div>
@@ -1927,8 +1956,8 @@ function fuAnteriores(l){
   if(l.follow_nota&&!vistos.has(String(l.follow_nota).trim()))out.unshift({desc:String(l.follow_nota).trim(),dia:'atual'});
   return out;
 }
-function fuHistBtn(inputId,leadId){
-  return `<button type="button" onclick="fuHistToggle('${inputId}','${leadId}')" class="btn sm" style="font-size:11px;padding:3px 8px;white-space:nowrap;" title="Pesquisar descrições de follow-ups anteriores desta lead">🕘 Anteriores</button>`;
+function fuHistBtn(inputId,leadId,curto){
+  return `<button type="button" onclick="fuHistToggle('${inputId}','${leadId}')" class="btn sm" style="font-size:11px;padding:3px 8px;white-space:nowrap;" title="Pesquisar descrições de follow-ups anteriores desta lead">${curto?'🕘':'🕘 Anteriores'}</button>`;
 }
 function fuHistToggle(inputId,leadId){
   const inp=document.getElementById(inputId);if(!inp)return;
@@ -1939,7 +1968,7 @@ function fuHistToggle(inputId,leadId){
   box.style.cssText='margin-top:6px;border:1px solid #e0ddd6;border-radius:8px;padding:6px;background:#fff;';
   box.innerHTML=`<input class="sr-in" style="width:100%;margin-bottom:6px;" placeholder="Pesquisar nas descrições anteriores…" oninput="fuHistFiltrar('${inputId}','${leadId}',this.value)">
     <div class="fuh-lista" style="max-height:180px;overflow:auto;"></div>`;
-  inp.insertAdjacentElement('afterend',box);
+  (inp.closest('.fu-l1')||inp).insertAdjacentElement('afterend',box);
   fuHistFiltrar(inputId,leadId,'');
   box.querySelector('input').focus();
 }
@@ -3263,7 +3292,7 @@ const SYNC_QUEUE_KEY='leads_sync_queue';
 // que chegue depois de uma mais recente (ex: a fila a reenviar uma cópia antiga depois de já teres fechado a lead).
 const DEV_ID=(()=>{try{let d=localStorage.getItem('dev_id');if(!d){d='d'+Date.now().toString(36)+Math.random().toString(36).slice(2,7);localStorage.setItem('dev_id',d);}return d;}catch(e){return 'd-sem-storage';}})();
 // Versão da app enviada em cada gravação: o servidor recusa gravações de versões antigas (com a falha das cópias antigas)
-const VERSAO_APP='2.4.2';
+const VERSAO_APP='2.4.6';
 // O número da versão no ecrã e no separador vem sempre daqui (antes estava escrito à mão e ficava para trás)
 (function(){const v='v'+VERSAO_APP;try{document.title='Leads MBP '+v;document.querySelectorAll('.app-version').forEach(e=>e.textContent=v+' 🔄');const b=document.getElementById('versao-btn');if(b)b.textContent='🔄 '+v;}catch(e){}})();
 function paraEnvio(lead,mud){const o={...lead,extras:{...((lead.extras&&typeof lead.extras==='object')?lead.extras:{}),_ts:lead._localTs||Date.now(),_dev:DEV_ID}};delete o._mudou;delete o._full;delete o._qver;if(mud)o._mudou=mud;o._ver=VERSAO_APP;return o;}
@@ -3982,6 +4011,7 @@ function pesquisar(){
   if(tabAtual==='entregas'){renderEntregas();return;}
   if(tabAtual==='posvenda'){renderPosVenda();return;}
   if(tabAtual==='bitrix'){renderBitrixPendente();return;}
+  if(tabAtual==='comissoes'){renderComissoes();return;}
   if(tabAtual==='clientes'){_cliPesq=document.getElementById('search-input').value||'';_cliMax=150;renderClientes();return;}
   if(tabAtual==='arquivo'){
     const apagadas=JSON.parse(localStorage.getItem('leads_apagadas')||'[]');
@@ -4362,7 +4392,7 @@ function entregaEfetiva(l){
   if(vazio('retoma_entrega')&&fi.retoma)r.retoma_entrega=fi.retoma;
   if(vazio('previsao_entrega')&&fi.previsao_entrega)r.previsao_entrega=fi.previsao_entrega;
   if(vazio('frota_tipo')&&fi.frota&&tipo==='Novo')r.frota_tipo=fi.frota;
-  ['financiamento_modo','financiamento_tipo','gestora_entrega','sinal_valor','utilizador_servico','retoma_modelo','retoma_matricula','retoma_valor','retoma_data_matricula','retoma_km_contrato','retoma_iva','usado_tipo'].forEach(k=>{if(vazio(k)&&fi[k])r[k]=fi[k];});
+  ['financiamento_modo','financiamento_tipo','gestora_entrega','sinal_valor','sinal_tipo','utilizador_servico','retoma_modelo','retoma_matricula','retoma_valor','retoma_data_matricula','retoma_km_contrato','retoma_iva','usado_tipo'].forEach(k=>{if(vazio(k)&&fi[k])r[k]=fi[k];});
   if(r.sinal_confirmado===undefined&&!r.sem_sinal&&fi.sinal_confirmado)r.sinal_confirmado=true;
   return r;
 }
@@ -4457,7 +4487,7 @@ function renderEntregaResumo(l){
   if(ei.tipo_entrega==='Novo'&&!(ei.frota_tipo||'').toLowerCase().includes('grande'))linhas.push(`<div class="drow"><span class="dlbl">5 Star Rater</span><span class="dval">${ei.five_star_rater?'✅ Sim':'—'}</span></div>`);
   if(ei.seguro_connosco)linhas.push(`<div class="drow"><span class="dlbl">Seguro connosco?</span><span class="dval">${ei.seguro_connosco}</span></div>`);
   linhas.push(`<div class="drow"><span class="dlbl">Contrato assinado</span><span class="dval">${ei.contrato_assinado?'✅ Sim':'—'}</span></div>`);
-  linhas.push(`<div class="drow"><span class="dlbl">Sinal</span><span class="dval">${ei.sem_sinal?'Sem sinal':(ei.sinal_confirmado?'✅ Confirmado'+(ei.sinal_valor?' ('+ei.sinal_valor+' €)':''):'—')}</span></div>`);
+  linhas.push(`<div class="drow"><span class="dlbl">Sinal</span><span class="dval">${ei.sem_sinal?'Sem sinal':(ei.sinal_confirmado?'✅ Confirmado'+(ei.sinal_tipo==='retoma'?' — retoma no valor de '+(ei.sinal_valor||'?')+' €':(ei.sinal_valor?' ('+ei.sinal_valor+' €)':'')):(ei.sinal_tipo==='retoma'?'Retoma no valor de '+(ei.sinal_valor||'?')+' €':'—'))}</span></div>`);
   linhas.push(`<div class="drow"><span class="dlbl">Preparação Bitrix pedida</span><span class="dval">${ei.preparacao_bitrix_pedida?'✅ Sim':'—'}</span></div>`);
   if(ehTipoEmpresaSocio(l.tipo)){
     linhas.push(`<div class="drow"><span class="dlbl">Certidão permanente</span><span class="dval">${ei.doc_certidao_permanente?'✅ Sim':'—'}</span></div>`);
@@ -4727,6 +4757,8 @@ function nomeEQ(x){const t=nomeJunto(x);if(!/\b(CLA|GLA|GLB|GLC)\b|\bC \d{3}\b|C
 // Nomes antigos que passaram a ter a geração no nome (vendas gravadas antes da mudança)
 const DESC_NOMES_ANTIGOS={'GLA 200':'GLA 200 (H247)'};
 function descVersao(k){return DESC.versoes.find(v=>v[0]===k)||DESC.versoes.find(v=>v[0]===nomeEQ(k))||(DESC_NOMES_ANTIGOS[k]?DESC.versoes.find(v=>v[0]===DESC_NOMES_ANTIGOS[k]):null)||null;}
+// Listas de modelos sempre por ordem alfabética (linha e versão)
+DESC.versoes.sort((a,b)=>String(a[1]).localeCompare(String(b[1]),'pt',{numeric:true,sensitivity:'base'})||String(a[0]).localeCompare(String(b[0]),'pt',{numeric:true,sensitivity:'base'}));
 function descLinhas(){const o=[];DESC.versoes.forEach(v=>{if(!o.includes(v[1]))o.push(v[1]);});return o;}
 function descPct(s){const m=String(s||'').match(/^(\d+(?:,\d+)?)%$/);return m?parseFloat(m[1].replace(',','.')):null;}
 function descFmtPct(n){return(Math.round(n*100)/100).toLocaleString('pt-PT')+'%';}
@@ -4930,6 +4962,14 @@ function miLinha(prefix,linha){
   if(!linha){vs.style.display='none';return;}
   vs.innerHTML='<option value="">— Versão —</option>'+DESC.versoes.filter(v=>v[1]===linha).map(v=>`<option>${v[0]}</option>`).join('');
   vs.style.display='block';
+}
+// Ao gravar o formulário: junta o modelo escolhido que ficou por adicionar
+function miIncluirPendente(prefix){
+  const ln=document.getElementById(prefix+'-mi-linha');if(!ln)return;
+  const linha=ln.value;
+  const val=linha==='__outro'?(document.getElementById(prefix+'-mi-outro')?.value||'').trim():(document.getElementById(prefix+'-mi-versao')?.value||'');
+  if(!val)return;
+  const lista=miLista(prefix);if(!lista.includes(val))lista.push(val);miGuardarLista(prefix,lista);
 }
 function miAdicionar(prefix){
   const linha=document.getElementById(prefix+'-mi-linha').value;
@@ -6016,7 +6056,7 @@ function abrirModalEntrega(id){
         <!-- CONTRATO E SINAL -->
         <div style="font-size:11px;font-weight:700;color:#aaa;margin:10px 0 6px;letter-spacing:.03em;">CONTRATO E SINAL</div>
         <div style="display:flex;align-items:center;gap:8px;margin-bottom:8px;font-size:13px;"><input type="checkbox" id="en-contrato" ${ei.contrato_assinado?'checked':''} style="width:18px;height:18px;">Contrato assinado</div>
-        <div id="en-sinal-row" style="display:${ei.sem_sinal?'none':'flex'};align-items:center;gap:8px;margin-bottom:8px;font-size:13px;"><input type="checkbox" id="en-sinal" ${ei.sinal_confirmado&&!ei.sem_sinal?'checked':''} onchange="toggleSinal(this.checked)" style="width:18px;height:18px;">Sinal confirmado<span style="display:flex;align-items:center;gap:4px;"><input class="finput" id="en-sinal-valor" value="${ei.sem_sinal?'':(ei.sinal_valor||'')}" placeholder="0" style="margin:0;width:70px;font-size:12px;padding:5px 8px;">€</span></div>
+        <div id="en-sinal-row" style="display:${ei.sem_sinal?'none':'flex'};align-items:center;gap:8px;margin-bottom:8px;font-size:13px;"><input type="checkbox" id="en-sinal" ${ei.sinal_confirmado&&!ei.sem_sinal?'checked':''} onchange="toggleSinal(this.checked)" style="width:18px;height:18px;">Sinal confirmado<span style="display:flex;align-items:center;gap:4px;"><select class="finput" id="en-sinal-tipo" style="margin:0;width:auto;font-size:12px;padding:5px 8px;" onchange="sinalTipoMudou('en-sinal-tipo')"><option value=""${(ei.sinal_tipo||'')===''?' selected':''}>Dinheiro</option><option value="retoma"${(ei.sinal_tipo||'')==='retoma'?' selected':''}>Retoma entregue</option></select><input class="finput" id="en-sinal-valor" value="${ei.sem_sinal?'':(ei.sinal_valor||'')}" placeholder="0" style="margin:0;width:70px;font-size:12px;padding:5px 8px;">€</span></div>
         <div id="en-sem-sinal-row" style="display:${(ei.sinal_confirmado&&!ei.sem_sinal)?'none':'flex'};align-items:center;gap:8px;margin-bottom:8px;font-size:13px;"><input type="checkbox" id="en-sem-sinal" ${ei.sem_sinal?'checked':''} onchange="toggleSemSinal(this.checked)" style="width:18px;height:18px;">Sem sinal</div>
 
         <!-- DOCUMENTAÇÃO ENTREGUE -->
@@ -6485,6 +6525,7 @@ async function guardarEntrega(id){
     contrato_assinado:g('en-contrato').checked,
     sinal_confirmado:g('en-sem-sinal')?.checked?false:g('en-sinal').checked,
     sinal_valor:g('en-sem-sinal')?.checked?'':(g('en-sinal-valor')?.value.trim()||''),
+    sinal_tipo:g('en-sem-sinal')?.checked?'':(g('en-sinal-tipo')?.value||''),
     sem_sinal:g('en-sem-sinal')?.checked||false,
     preparacao_pedida:g('en-prep-pedida')?.checked||false,
     preparacao_pronta:g('en-prep-pronta')?.checked||false,
@@ -7891,31 +7932,24 @@ function _renderFichaBase(l){
   // Converter YYYY-MM-DD para DD/MM/YYYY sem usar Date() para evitar timezone issues
   function fmtData(s){if(!s||s.length<10)return s;const p=s.slice(0,10).split('-');return p[2]+'/'+p[1]+'/'+p[0];}
   const fLabel=fData?('Agendado para '+fmtData(fData)+(fTemHora?' às '+fHora:'')):'Sem follow-up agendado';
-  const followBox=`<div id="follow-box-${l.id}" style="background:${fData?'#e6f4ea':'#f5f4f2'};border-radius:10px;padding:.65rem;border:${fData?'1.5px solid #2e7d32':'1px solid #e8e6e1'};">
-    <div style="font-size:12px;color:${fData?'#276b2f':'#999'};font-weight:600;margin-bottom:5px;">${fLabel}</div>
+  const followBox=`<div id="follow-box-${l.id}" class="fu-box" style="background:${fData?'#e6f4ea':'#f5f4f2'};border:${fData?'1.5px solid #2e7d32':'1px solid #e8e6e1'};">
     ${fuEstadoLinha(l)}
-    <div style="display:flex;align-items:center;gap:6px;margin-bottom:5px;">
-      <input class="finput" type="date" id="fdt-${l.id}" value="${fData}" style="flex:1;margin-bottom:0;" onfocus="const el=this;setTimeout(()=>{if(el.showPicker)el.showPicker();},0);">
-      <input class="finput" type="time" id="fhora-${l.id}" value="${fHora}" style="width:100px;flex-shrink:0;padding:.35rem .5rem;font-size:13px;margin-bottom:0;">
-      <button onclick="limparHora('${l.id}')" style="background:none;border:none;color:#ccc;cursor:pointer;font-size:16px;padding:0;flex-shrink:0;display:${fTemHora?'inline':'none'};" title="Remover hora">✕</button>
+    <div class="fu-l1">
+      <input class="finput fu-data" type="date" id="fdt-${l.id}" value="${fData}" title="${fData?'Agendado para '+fmtData(fData)+(fTemHora?' às '+fHora:''):'Sem follow-up agendado'}" onfocus="const el=this;setTimeout(()=>{if(el.showPicker)el.showPicker();},0);">
+      <input class="finput fu-hora" type="time" id="fhora-${l.id}" value="${fHora}">
+      <button onclick="limparHora('${l.id}')" class="fu-x" style="display:${fTemHora?'inline':'none'};" title="Remover hora">✕</button>
+      <div class="fu-desc"><div style="display:flex;gap:4px;align-items:center;"><input class="finput" id="fn-${l.id}" placeholder="Descrição do follow-up" value="${(l.follow_nota||'').replace(/"/g,'&quot;')}" style="margin-bottom:0;flex:1;min-width:0;"><button type="button" class="btn sm fu-sugb" onclick="const t=document.getElementById('fn-tmpl-${l.id}');t.style.display=t.style.display==='none'?'flex':'none';this.textContent=t.style.display==='none'?'▾':'▴';" title="Sugestões de descrição">▾</button></div></div>
+      <button onclick="guardarFollowUp('${l.id}')" class="btn primary fu-guardar">Guardar</button>
+      ${fTemHora?`<button onclick="outlookFollowUp('${l.id}')" class="btn fu-outlook" title="Enviar para o Outlook">📅</button>`:''}
     </div>
-    <div style="display:flex;align-items:center;gap:4px;">
-      <input class="finput" id="fn-${l.id}" placeholder="Nota do follow-up..." value="${l.follow_nota||''}" style="margin-bottom:0;flex:1;">
-      ${fuHistBtn('fn-'+l.id,l.id)}
+    <div id="fn-tmpl-${l.id}" style="display:none;margin-top:6px;flex-wrap:wrap;gap:5px;">
+      ${['WhatsApp + Email','SMS + Email','WhatsApp','Email','Enviados últimos contactos'].map(t=>`<button type="button" onclick="document.getElementById('fn-${l.id}').value='${t}';" class="btn sm" style="font-size:11px;padding:3px 8px;">${t}</button>`).join('')}
     </div>
-    <div id="fn-tmpl-${l.id}" style="display:flex;margin-top:6px;flex-wrap:wrap;gap:5px;">
-      ${['WhatsApp + Email','SMS + Email','WhatsApp','Email','Enviados últimos contactos'].map(t=>`<button type="button" onclick="document.getElementById('fn-${l.id}').value='${t}';" class="btn sm" style="font-size:11px;padding:4px 8px;">${t}</button>`).join('')}
-    </div>
-    <div style="font-size:10.5px;font-weight:700;color:#276b2f;letter-spacing:.04em;margin:10px 0 5px;">AGENDAR PARA (GRAVA LOGO)</div>
-    <div style="display:flex;flex-wrap:wrap;gap:5px;">${[['Amanhã',1],['2 dias',2],['3 dias',3],['1 semana',7],['2 semanas',14],['1 mês','m']].map(([t,d])=>`<button type="button" onclick="fuRapido('${l.id}','${d}')" class="btn sm" style="font-size:12px;padding:5px 10px;border-color:#2e7d32;color:#fff;background:#2e7d32;">${t}</button>`).join('')}</div>
-    <div style="display:flex;gap:8px;margin-top:8px;">
-      <button onclick="guardarFollowUp('${l.id}')" class="btn primary full" style="font-size:13px;">Guardar</button>
-      ${fTemHora?`<button onclick="outlookFollowUp('${l.id}')" class="btn" style="font-size:12px;border-color:#185FA5;color:#185FA5;white-space:nowrap;">📅 Outlook</button>`:''}
-    </div>
+    <div class="fu-l2">${[['Amanhã',1],['2 dias',2],['3 dias',3],['1 sem',7],['2 sem',14],['1 mês','m']].map(([t,d])=>`<button type="button" onclick="fuRapido('${l.id}','${d}')" class="fu-rap" title="Agenda e grava logo">${t}</button>`).join('')}${fuHistBtn('fn-'+l.id,l.id,1)}</div>
   </div>`;
 
   // sub-title in header: viatura + tipo
-  const subInfo=[l.carro,l.tipo].filter(Boolean).join(' · ');
+  const subInfo=[modelosInteresseLista(l).join(' / ')||l.carro,l.tipo].filter(Boolean).join(' · ');
 
   document.getElementById('ficha-content').style.setProperty('--lead-color',corTipoLead(l));
   document.getElementById('ficha-content').innerHTML=`
@@ -7928,16 +7962,15 @@ function _renderFichaBase(l){
       <div class="ficha-hero-inner">
 
       <div style="flex:1;min-width:0;">
-        <div class="ficha-name" style="display:flex;align-items:center;gap:6px;"><span class="en-cp" title="Tocar para copiar" onclick="enCopiar(this,event)" data-copy="${String(l.nome).replace(/"/g,'&quot;')}">${l.nome}</span></div>
-        <div class="ficha-sub">${l.opp_id?l.opp_id+(subInfo?' · '+subInfo:''):(subInfo||'')}</div>
-        <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
-          ${trocaEtiqueta(l)?'<div style="margin-bottom:4px;">'+trocaEtiqueta(l)+'</div>':''}
+        <div class="ficha-name fh-linha"><span class="en-cp" title="Tocar para copiar" onclick="enCopiar(this,event)" data-copy="${String(l.nome).replace(/"/g,'&quot;')}">${l.nome}</span>
           ${tipoPorDefinir(l)?`<div class="ficha-badge" style="background:#fff;color:#555;">❔ Tipo por definir${l.tipo_lead?' ('+escTL(l.tipo_lead)+')':''}</div>`:(l.tipo_lead?`<div class="ficha-badge">${l.tipo_lead}</div>`:'')}
           ${fichaChipsHTML(l)}
-          ${(l.tipo_lead&&l.tipo_lead!=='Lead MBP'&&l.tipo_lead!=='Opp MBP')?`<div onclick="toggleTambemMbp('${l.id}',event)" class="ficha-badge" style="cursor:pointer;${l.tambem_mbp?'background:rgba(255,255,255,.4);':''}">📋 ${l.tambem_mbp?(l.mbp_id_secundario||'Também MBP'):'Também MBP?'}</div>`:''}
+          ${l.tambem_mbp?`<div class="ficha-badge" style="background:rgba(255,255,255,.4);">📋 ${l.mbp_id_secundario||'Também MBP'}</div>`:''}
+          ${trocaEtiqueta(l)||''}
         </div>
+        <div class="ficha-sub">${l.opp_id?l.opp_id+(subInfo?' · '+subInfo:''):(subInfo||'')}</div>
       </div>
-      <div class="hero-contact"><button onclick="abrirEscolhaLigar('${l.id}')">Ligar</button><button onclick="abrirTmplWA()">WhatsApp</button><button onclick="abrirTmplSMS()">SMS</button><button onclick="abrirTmplEmail()">Email</button></div>
+      <div class="hero-contact"><button onclick="abrirEscolhaLigar('${l.id}')" title="Ligar" aria-label="Ligar"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2"/></svg></button><button onclick="abrirTmplWA()" title="WhatsApp" aria-label="WhatsApp"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 21l1.6-4.4A8.5 8.5 0 1 1 8 20z"/><path d="M9 9.5c.3 1.6 1.9 3.6 4 4.4l1.2-1.1 1.8.8c0 .9-.7 1.7-1.6 1.7-2.8-.2-6.2-3.6-6.4-6.4 0-.9.8-1.6 1.7-1.6l.8 1.8z"/></svg></button><button onclick="abrirTmplSMS()" title="SMS" aria-label="SMS"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z"/><path d="M8 9h8M8 12h5"/></svg></button><button onclick="abrirTmplEmail()" title="Email" aria-label="Email"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg></button></div>
       </div>
     </div>
 
@@ -7961,7 +7994,7 @@ function _renderFichaBase(l){
     })()}
 
     ${eventosPorConfirmar(l).map(e=>`<div style="background:#fdecea;border-bottom:1.5px solid #c0392b;color:#c0392b;padding:.7rem 1rem;text-align:center;font-weight:700;font-size:12.5px;line-height:1.5;">⏰ ${e.nome} de ${fmtDataHoraTD(e.dt)} já passou — foi realizad${e.g}?<div style="display:flex;gap:8px;justify-content:center;margin-top:6px;"><button onclick="${e.tipo==='td'?'confirmarTD':'confirmarReuniao'}('${l.id}')" class="btn sm" style="background:#fff;border-color:#2e7d32;color:#2e7d32;">✅ Realizad${e.g}</button><button onclick="${e.tipo==='td'?'naoRealizadoTD':'naoRealizadaReuniao'}('${l.id}')" class="btn sm" style="background:#fff;border-color:#c0392b;color:#c0392b;">❌ Não realizad${e.g}</button></div></div>`).join('')}
-    ${(()=>{const rel=leadsRelacionadas(l);return rel.length?`<div style="background:#fff4e0;border:1.5px solid #b7770d;color:#7a4e08;padding:.7rem 1rem;text-align:center;font-weight:700;font-size:12.5px;line-height:1.5;">🔁 Este cliente já teve ${rel.length>1?'outras leads':'outra lead'} nesta app<br><button onclick="abrirLeadsAnteriores('${l.id}')" class="btn sm" style="margin-top:6px;background:#fff;border-color:#b7770d;color:#b7770d;">Ver histórico completo (${rel.length})</button></div>`:'';})()}
+    ${(()=>{const rel=leadsRelacionadas(l);return rel.length?`<div onclick="abrirLeadsAnteriores('${l.id}')" style="cursor:pointer;padding:.35rem 1rem;background:#fbf6ec;border-bottom:1px solid #efe3c8;font-size:12px;color:#7a4e08;">🔁 Este cliente já teve ${rel.length>1?rel.length+' outras leads':'outra lead'} · <u>ver histórico</u></div>`:'';})()}
 
 
     ${(l.cae_rent==='Sim'||l.cae_rent===true||l.cae_rent==='true')?`<div style="background:#c0392b;color:#fff;padding:.7rem 1rem;text-align:center;font-weight:800;font-size:13px;line-height:1.4;">⚠️⚠️⚠️ CAE RENT-A-CAR / COMÉRCIO AUTO ⚠️⚠️⚠️<br>Desconto reduzido em 3% (1% no A180d) — NÃO ESQUECER ao calcular o preço!</div>`:''}
@@ -7975,15 +8008,16 @@ function _renderFichaBase(l){
     ${ehFundida(l)&&fundidaEm(l)?`<div onclick="abrirFicha('${fundidaEm(l).fundida_em}')" style="cursor:pointer;padding:.5rem 1rem;background:#eef3fb;border-bottom:1px solid #d6e2f3;font-size:12.5px;color:#185FA5;font-weight:600;">${String(fundidaEm(l).texto).replace(/</g,'&lt;')} <span style="font-weight:400;color:#7a9cc6;">· abrir</span></div>`:''}
     ${fusoesDaLead(l).length?`<div style="padding:.5rem 1rem;background:#eef3fb;border-bottom:1px solid #d6e2f3;">${fusoesDaLead(l).map(f=>`<div onclick="irParaNota('${l.id}',${f.i})" style="cursor:pointer;font-size:12.5px;color:#185FA5;font-weight:600;padding:2px 0;">🔀 Inclui a lead de ${f.nome}${f.data?' ('+f.data+')':''} <span style="font-weight:400;color:#7a9cc6;">· ver informações</span></div>`).join('')}</div>`:''}
     <div class="action-grid-4" id="ficha-action-btns">
-      <button onclick="abrirEscolhaLigar('${l.id}')" class="action-btn"><span>📞</span>Ligar</button>
-      <button onclick="abrirTmplWA()" class="action-btn"><span>💬</span>WhatsApp</button>
-      <button onclick="abrirTmplSMS()" class="action-btn"><span>📱</span>SMS</button>
-      <button onclick="abrirTmplEmail()" class="action-btn"><span>✉️</span>Email</button>
+      <button onclick="abrirEscolhaLigar('${l.id}')" class="action-btn ab-ic" title="Ligar" aria-label="Ligar"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2"/></svg></button>
+      <button onclick="abrirTmplWA()" class="action-btn ab-ic" title="WhatsApp" aria-label="WhatsApp"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 21l1.6-4.4A8.5 8.5 0 1 1 8 20z"/><path d="M9 9.5c.3 1.6 1.9 3.6 4 4.4l1.2-1.1 1.8.8c0 .9-.7 1.7-1.6 1.7-2.8-.2-6.2-3.6-6.4-6.4 0-.9.8-1.6 1.7-1.6l.8 1.8z"/></svg></button>
+      <button onclick="abrirTmplSMS()" class="action-btn ab-ic" title="SMS" aria-label="SMS"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z"/><path d="M8 9h8M8 12h5"/></svg></button>
+      <button onclick="abrirTmplEmail()" class="action-btn ab-ic" title="Email" aria-label="Email"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg></button>
     </div>
-    <div class="acoes-fx"><button onclick="abrirAtendeu('${l.id}')" class="afx afx-at">Atendeu</button><button onclick="abrirSemResposta('${l.id}')" class="afx afx-sr">Sem resposta</button><button onclick="abrirEnvio('${l.id}')" class="afx afx-en" title="Enviei mensagem / proposta / simulação">Enviei</button></div>
+
 
     <!-- AÇÕES À VISTA (Copiar POS / Gestora) + MAIS AÇÕES -->
-    <div class="ficha-section fx-copias" style="padding:.5rem 1rem .6rem;display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+    <div class="ficha-section fx-copias" style="padding:.55rem 1rem .6rem;display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+      <span class="acoes-fx"><button onclick="abrirAtendeu('${l.id}')" class="afx afx-at">Atendeu</button><button onclick="abrirSemResposta('${l.id}')" class="afx afx-sr">Sem resposta</button><button onclick="abrirEnvio('${l.id}')" class="afx afx-en" title="Enviei mensagem / proposta / simulação">Enviei</button></span>
       <button onclick="copiarParaPOS('${l.id}')" class="btn" style="font-size:12px;padding:7px 12px;">📋 Copiar POS</button>
       ${empresaPOS(l)?`<button onclick="copiarEmpresaParaPOS('${l.id}')" class="btn" style="font-size:12px;padding:7px 12px;">🏢 Copiar Empresa</button>`:''}
       ${empresaPOS(l)?`<button onclick="copiarTudoParaPOS('${l.id}')" class="btn" style="font-size:12px;padding:7px 12px;color:#1e7a4a;" title="Copia pessoal+empresa juntos — precisa do AutoHotkey actualizado">📋🏢 Copiar tudo</button>`:''}
@@ -8511,7 +8545,7 @@ function fsPagIniciar(l){
   tipo.value=FIN_TIPOS.includes(l&&l.financiamento_tipo)?l.financiamento_tipo:'';
   ge.innerHTML='<option value="">— Gestora —</option><option value="N/A">N/A</option>'+Object.keys(EMAIL_GESTORAS).map(n=>`<option>${n}</option>`).join('');
   ge.value=(l&&EMAIL_GESTORAS[l.financiamento_gestora])?l.financiamento_gestora:'';
-  document.getElementById('fs-sinal-valor').value='';document.getElementById('fs-sinal-conf').checked=false;
+  document.getElementById('fs-sinal-valor').value='';document.getElementById('fs-sinal-conf').checked=false;{const t=document.getElementById('fs-sinal-tipo');if(t)t.value='';}
   document.getElementById('fs-utilizador').value='';
   ['fs-retoma-modelo','fs-retoma-matricula','fs-retoma-valor','fs-retoma-data-matricula','fs-retoma-km','fs-retoma-iva'].forEach(i=>{const e=document.getElementById(i);if(e)e.value='';});
   const dd=document.getElementById('fs-retoma-dados');if(dd)dd.style.display='none';
@@ -8942,7 +8976,8 @@ function renderComissoes(){
   const box=document.getElementById('lista-comissoes');if(!box)return;
   const hoje=new Date(),atual=hoje.getFullYear()+'-'+String(hoje.getMonth()+1).padStart(2,'0');
   const grupos={};
-  leads.filter(comElegivel).forEach(l=>{const k=comMesPagamento(l)||'sem';(grupos[k]=grupos[k]||[]).push(l);});
+  const qC=normalizar(document.getElementById('search-input')?.value||'').trim();
+  leads.filter(comElegivel).filter(l=>!qC||textoPesquisavel(l).includes(qC)).forEach(l=>{const k=comMesPagamento(l)||'sem';(grupos[k]=grupos[k]||[]).push(l);});
   const meses=Object.keys(grupos).filter(k=>k!=='sem').sort();
   const futuros=meses.filter(k=>k>=atual),passados=meses.filter(k=>k<atual).reverse();
   const card=(k,lista)=>{
@@ -9152,6 +9187,7 @@ function fecharComSucesso(){
     const fm=gv('fs-fin-modo');if(fm){l.fecho_info.financiamento_modo=fm;if(fm==='Financiamento'||fm==='Financiamento Externo'){const ft=gv('fs-fin-tipo');if(ft)l.fecho_info.financiamento_tipo=ft;}}
     const ge=gv('fs-gestora');if(ge)l.fecho_info.gestora_entrega=ge;
     const sv=gv('fs-sinal-valor');if(sv)l.fecho_info.sinal_valor=sv;
+    const st=gv('fs-sinal-tipo');if(st)l.fecho_info.sinal_tipo=st;
     if(document.getElementById('fs-sinal-conf')?.checked)l.fecho_info.sinal_confirmado=true;
     if(tipo==='Serviço'){const u=gv('fs-utilizador');if(u)l.fecho_info.utilizador_servico=u;}
     if(tipo==='Usado'){const ut=gv(_fsEvento?'fs-tipo-sub2':'fs-tipo-sub');if(ut)l.fecho_info.usado_tipo=ut;}
@@ -9800,6 +9836,7 @@ function guardarEditar(){
    if(nh&&nh!==String(l.criado_hora||'').slice(0,5))l.criado_hora=nh;
    if(l.email_recebido&&String(l.email_recebido).trim()===antesRec.trim())l.email_recebido=(l.criado||'')+' '+(l.criado_hora||'');}
   if(g('ed-ns-mat')){if(!l.extras||typeof l.extras!=='object')l.extras={};const m=g('ed-ns-mat').value.trim().toUpperCase();if(m)l.extras.ns_matricula=m;else delete l.extras.ns_matricula;}
+  miIncluirPendente('ed');
   l.modelo_interesse_real=g('ed-modelo-real').value.trim();
   if(g('ed-kom'))l.kom=normalizarKOM(g('ed-kom').value.trim());
   l.tipo=g('ed-tipo').value;
@@ -10229,6 +10266,7 @@ async function criarLead(){
   nova.tel_categoria=telCatNf==='Outro'?g('nf-tel-cat-outro').value.trim():telCatNf;
   const emailCatNf=g('nf-email-cat').value;
   nova.email_categoria=emailCatNf==='Outro'?g('nf-email-cat-outro').value.trim():emailCatNf;
+  miIncluirPendente('nf');
   nova.modelo_interesse_real=g('nf-modelo-real').value.trim();
   nova.financiamento_obs=g('nf-fin-obs')?.value.trim()||'';
   nova.retoma_obs=g('nf-ret-obs-geral')?.value.trim()||'';
@@ -11552,7 +11590,19 @@ function modelosOutrosUsados(){
   const out=new Map();
   const add=v=>{const t=String(v||'').trim();if(!t||t==='__outro'||descVersao(t))return;const k=t.toLowerCase();if(!out.has(k))out.set(k,t);};
   leads.forEach(l=>{const fi=l.fecho_info||{},ei=l.entrega_info||{};add(fi.desconto&&fi.desconto.versao);add(fi.modelo);add(ei.modelo);});
+  // Lista de modelos e motorizações de 18/09/2026 (MODELOS_MB)
+  try{Object.keys(MODELOS_MB).forEach(ln=>(MODELOS_MB[ln]||[]).forEach(v=>add(ln+' '+v)));}catch(e){}
   return [...out.values()].sort((a,b)=>a.localeCompare(b,'pt'));
+}
+
+// Sinal = retoma entregue antecipadamente: ao escolher "Retoma entregue", o valor vem da avaliação da retoma (se o campo estiver vazio)
+function sinalTipoMudou(idSel){
+  const sel=document.getElementById(idSel);if(!sel||sel.value!=='retoma')return;
+  const val=document.getElementById(idSel==='fs-sinal-tipo'?'fs-sinal-valor':'en-sinal-valor');if(!val||String(val.value).trim())return;
+  const l=leads.find(x=>String(x.id)===String(modalLeadId));
+  const ei=(l&&entregaEfetiva(l))||{};
+  const v=(document.getElementById('en-retoma-valor')?.value||'').trim()||String(ei.retoma_valor||'').trim();
+  if(v)val.value=v;
 }
 
 // ─── TAB MEMORY ───────────────────────────────────────────────────────────────
