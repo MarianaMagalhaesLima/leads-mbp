@@ -425,7 +425,9 @@ body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;backgrou
 .lc2 .lc-l1{display:flex;align-items:center;justify-content:space-between;gap:8px;}
 .lc2 .lead-name{font-size:14.5px;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
 .lc2 .lc-l2{font-size:12px;color:#666;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
-.lc2 .lc-l2 .urgent{color:#a93226;font-weight:600;}
+.lc2 .lc-l2 .urgent,.lc2 .lc-l3 .urgent{color:#a93226;font-weight:600;}
+.lc2 .lc-l3{font-size:12px;color:#555;margin-top:2px;line-height:1.35;}
+.lc2 .lc-l3 .inat{color:#9a6510;}
 .lc2 .lc-l2 .inat{color:#9a6510;}
 .lc2 .badge{flex-shrink:0;}
 .lc-pp{font-size:11.5px;font-weight:700;color:#a3341f;margin-bottom:2px;}
@@ -441,6 +443,30 @@ body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;backgrou
   .voz-bar:has(.mic-btn.rec) .voz-hint b{color:#fff;}
   .mic-btn{width:54px;height:54px;background:#0a2e1e;box-shadow:0 4px 14px rgba(0,0,0,.28);}
   #lista-hoje,#lista-todas,#ficha-content{padding-bottom:84px;}
+}
+
+/* Redesenho 2.4.2 — fiel às maquetes */
+.lc2 .lc-pp{margin:0;flex-shrink:0;font-size:11.5px;}
+.hoje-sep.sep-texto{background:none!important;padding:8px 4px 4px;}
+.hoje-sep.sep-texto::before{display:none;}
+.acoes-fx{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;padding:.5rem 1rem 0;}
+.afx{height:44px;border:none;border-radius:10px;color:#fff;font:600 13.5px inherit;font-family:inherit;cursor:pointer;}
+.afx-at{background:#1f5f3a;}.afx-sr{background:#b55a1c;}.afx-en{background:#2b5797;}
+.afx:active{filter:brightness(.9);}
+.hero-contact{display:none;gap:8px;align-self:flex-end;}
+.hero-contact button{height:40px;padding:0 14px;border-radius:10px;border:1px solid rgba(255,255,255,.35);background:rgba(255,255,255,.14);color:#fff;font:600 13px inherit;font-family:inherit;cursor:pointer;}
+.ficha-corpo{display:flex;flex-direction:column;}
+.fc-esq,.fc-dir{display:contents;}
+.fc-o1{order:1}.fc-o2{order:2}.fc-o3{order:3}.fc-o5{order:5}
+#ficha-ge-wrap .ficha-ge{margin:4px 0 8px!important;max-width:none!important;flex:none!important;}
+@media (min-width:900px){
+  .hero-contact{display:flex;}
+  #ficha-action-btns{display:none!important;}
+  .ficha-hero-inner{display:flex;align-items:flex-end;gap:16px;}
+  .ficha-corpo{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:0 16px;align-items:start;}
+  .fc-esq,.fc-dir{display:block;min-width:0;}
+  .fc-dir .dados-section{display:block!important;}
+  .fc-dir .dados-section .drow{display:flex;justify-content:space-between;gap:10px;}
 }
 </style>
 </head>
@@ -3237,7 +3263,7 @@ const SYNC_QUEUE_KEY='leads_sync_queue';
 // que chegue depois de uma mais recente (ex: a fila a reenviar uma cópia antiga depois de já teres fechado a lead).
 const DEV_ID=(()=>{try{let d=localStorage.getItem('dev_id');if(!d){d='d'+Date.now().toString(36)+Math.random().toString(36).slice(2,7);localStorage.setItem('dev_id',d);}return d;}catch(e){return 'd-sem-storage';}})();
 // Versão da app enviada em cada gravação: o servidor recusa gravações de versões antigas (com a falha das cópias antigas)
-const VERSAO_APP='2.4.1';
+const VERSAO_APP='2.4.2';
 // O número da versão no ecrã e no separador vem sempre daqui (antes estava escrito à mão e ficava para trás)
 (function(){const v='v'+VERSAO_APP;try{document.title='Leads MBP '+v;document.querySelectorAll('.app-version').forEach(e=>e.textContent=v+' 🔄');const b=document.getElementById('versao-btn');if(b)b.textContent='🔄 '+v;}catch(e){}})();
 function paraEnvio(lead,mud){const o={...lead,extras:{...((lead.extras&&typeof lead.extras==='object')?lead.extras:{}),_ts:lead._localTs||Date.now(),_dev:DEV_ID}};delete o._mudou;delete o._full;delete o._qver;if(mud)o._mudou=mud;o._ver=VERSAO_APP;return o;}
@@ -3619,10 +3645,13 @@ function cardHTML(l){
   const modelo=[l.carro,nsMatricula(l),l.kom].filter(Boolean).join(' · ');
   const meta=[l.tipo,temProposta?'Proposta enviada':''].filter(Boolean).join(' · ');
   const fData=parseDataSegura(l.follow_data);
-  const seguinte=propPendente(l)?'':(atraso?`<span class="urgent">Em atraso desde ${fData&&fData.toLocaleDateString?fData.toLocaleDateString('pt-PT'):esc(l.follow_data)} — ${esc(l.follow_nota||'')}</span>`:`<span class="${isUrg(l)?'urgent':''}">${esc(l.follow_nota||'Sem follow-up')}</span>`);
-  const l2=[modelo?esc(modelo):'',meta?esc(meta):'',seguinte].filter(Boolean).join(' · ')+(inativo&&!atraso?` · <span class="inat">sem atividade há ${diasSemNota} dias úteis</span>`:'');
+  const dCurta=fData&&fData.toLocaleDateString?fData.toLocaleDateString('pt-PT',{day:'2-digit',month:'2-digit'}):esc(l.follow_data);
+  const seguinte=propPendente(l)?'':(atraso?`<span class="urgent">Atraso desde ${dCurta} — ${esc(l.follow_nota||'')}</span>`:`<span class="${isUrg(l)?'urgent':''}">${esc(l.follow_nota||'Sem follow-up')}</span>`);
+  const l2=[modelo?esc(modelo):'',meta?esc(meta):''].filter(Boolean).join(' · ');
+  const l3=seguinte+(inativo&&!atraso?`${seguinte?' · ':''}<span class="inat">sem atividade há ${diasSemNota} dias úteis</span>`:'');
   const ev=evDaLead(l);
-  return`<div class="lead-card lc2" id="card-${l.id}" style="--lc:${corTipoLead(l)};" onclick="abrirFicha('${String(l.id)}')">${alarmeCardLinha(l)}${propPendCardLinha(l)}${tipoPorDefinirBadge(l)}${scCardLinha(l)}<div class="lc-l1"><div class="lead-name">${l.nome}${marcas}</div>${bdg(l.estado)}</div>${trocaEtiqueta(l)?'<div>'+trocaEtiqueta(l)+'</div>':''}${ehGestoraFrota(l)&&nomeIntermediario(l)?`<div style="font-size:12px;font-weight:600;color:#b0306a;">🏢 ${esc(nomeIntermediario(l))}</div>`:''}<div class="lc-l2">${l2}</div>${eventosPorConfirmar(l).map(e=>`<div style="margin-top:3px;font-size:11px;font-weight:700;color:#c0392b;">⏰ ${e.nome} de ${fmtDataHoraTD(e.dt)} — confirma se foi realizad${e.g}</div>`).join('')}${ev?(()=>{const i=evEstadoInfo(ev.estado);return `<div style="font-size:11px;font-weight:700;color:#7a4e08;margin-top:3px;">⭐ EVIP${ev.num} · <span style="color:${i[2]};">${i[1]}</span></div>`;})():''}</div>`;}
+  const direita=propPendente(l)?`<span class="lc-pp" title="${propPendCardTexto(l)}">${propPendCurto(l)}</span>`:bdg(l.estado);
+  return`<div class="lead-card lc2" id="card-${l.id}" style="--lc:${corTipoLead(l)};" onclick="abrirFicha('${String(l.id)}')">${alarmeCardLinha(l)}${tipoPorDefinirBadge(l)}${scCardLinha(l)}<div class="lc-l1"><div class="lead-name">${l.nome}${marcas}</div>${direita}</div>${trocaEtiqueta(l)?'<div>'+trocaEtiqueta(l)+'</div>':''}${ehGestoraFrota(l)&&nomeIntermediario(l)?`<div style="font-size:12px;font-weight:600;color:#b0306a;">🏢 ${esc(nomeIntermediario(l))}</div>`:''}${l2?`<div class="lc-l2">${l2}</div>`:''}${l3?`<div class="lc-l3">${l3}</div>`:''}${eventosPorConfirmar(l).map(e=>`<div style="margin-top:3px;font-size:11px;font-weight:700;color:#c0392b;">⏰ ${e.nome} de ${fmtDataHoraTD(e.dt)} — confirma se foi realizad${e.g}</div>`).join('')}${ev?(()=>{const i=evEstadoInfo(ev.estado);return `<div style="font-size:11px;font-weight:700;color:#7a4e08;margin-top:3px;">⭐ EVIP${ev.num} · <span style="color:${i[2]};">${i[1]}</span></div>`;})():''}</div>`;}
 function toggleTambemMbp(id,ev){
   if(ev)ev.stopPropagation();
   const l=leads.find(x=>String(x.id)===String(id));if(!l)return;
@@ -3839,6 +3868,8 @@ function togglePropPend(id,ev){
   propPendMarcar(l,on);l._savedAt=Date.now();guardar(l);renderAtual();
   if(fichaId===String(id))renderFicha(l);
 }
+function propPendCardTexto(l){const d=propPendDias(l);return 'Proposta por enviar '+(d===0?'desde hoje':'há '+d+(d===1?' dia':' dias'));}
+function propPendCurto(l){const d=propPendDias(l);return d===0?'hoje':'há '+d+(d===1?' dia':' dias');}
 function propPendCardLinha(l){
   if(!propPendente(l))return'';const d=propPendDias(l);
   return `<div class="lc-pp">📄 Proposta por enviar ${d===0?'desde hoje':'há '+d+(d===1?' dia':' dias')}</div>`;
@@ -3909,15 +3940,15 @@ function tarefasAtivas(){
 }
 function tarefaCardHTML(l){
   const atraso=isAtraso(l);
-  return`<div class="lead-card" id="card-${l.id}" style="${atraso?'border-left:3px solid #c0392b;':''}">
-    <div class="lead-header">
-      <div class="avatar" style="background:#8a8a8a;">✓</div>
-      <div style="flex:1;min-width:0;"><div class="lead-name" style="user-select:text;-webkit-user-select:text;">${l.nome}</div><div class="lead-car">${l.follow_data?new Date(l.follow_data).toLocaleDateString('pt-PT'):''}${l.follow_hora?' · '+l.follow_hora:''}</div></div>
-      <button onclick="toggleFixarTarefa('${l.id}')" class="btn sm" title="${l.fixada?'Desafixar':'Fixar sempre visível'}" style="${l.fixada?'border-color:#b7770d;color:#b7770d;':''}">📌</button>
-      <button onclick="abrirModalTarefa('${l.id}')" class="btn sm" title="Editar">✏️</button>
-      <button onclick="concluirTarefa('${l.id}')" class="btn sm" title="Marcar como feita">✓</button>
+  const ib='width:34px;height:34px;padding:0;border-radius:8px;border:1px solid #ddd;background:#fff;cursor:pointer;font-size:13px;flex-shrink:0;';
+  return`<div class="lead-card lc2" id="card-${l.id}" style="--lc:${atraso?'#c0392b':'#8a8a8a'};">
+    <div class="lc-l1" style="gap:6px;">
+      <div style="flex:1;min-width:0;"><div class="lead-name" style="user-select:text;-webkit-user-select:text;white-space:normal;">${l.nome}</div><div class="lc-l2" style="${atraso?'color:#a93226;font-weight:600;':''}">${l.follow_data?new Date(l.follow_data).toLocaleDateString('pt-PT'):''}${l.follow_hora?' às '+l.follow_hora:''}</div></div>
+      <button onclick="toggleFixarTarefa('${l.id}')" title="${l.fixada?'Desafixar':'Fixar sempre visível'}" style="${ib}${l.fixada?'border-color:#b7770d;':''}">📌</button>
+      <button onclick="abrirModalTarefa('${l.id}')" title="Editar" style="${ib}">✏️</button>
+      <button onclick="concluirTarefa('${l.id}')" title="Marcar como feita" style="${ib}">✓</button>
+      <button onclick="apagarTarefa('${l.id}')" title="Apagar" aria-label="Apagar" style="${ib}color:#aaa;">✕</button>
     </div>
-    <div style="margin-top:6px;text-align:right;"><button onclick="apagarTarefa('${l.id}')" style="background:none;border:none;color:#ccc;cursor:pointer;font-size:11px;">Apagar</button></div>
   </div>`;
 }
 function toggleFixarTarefa(id){
@@ -4203,7 +4234,7 @@ function renderHoje(){
   let html='';
   // Propostas por enviar: sempre no topo de tudo, todos os dias até serem enviadas
   const propPend=ativos().filter(propPendente).sort((a,b)=>propPendDias(b)-propPendDias(a)||desempateLeads(a,b));
-  if(propPend.length){html+=`<div class="hoje-sep" style="background:#c0392b;color:#fff;margin-bottom:0;">📄 PROPOSTAS POR ENVIAR (${propPend.length})</div>`+propPend.map(cardHTML).join('');}
+  if(propPend.length){html+=`<div class="hoje-sep sep-texto" style="color:#a3341f;">📄 PROPOSTAS POR ENVIAR (${propPend.length})</div>`+propPend.map(cardHTML).join('');}
   const semPP=l=>!propPendente(l);
   [agora,contactar,followup].forEach(arr=>arr.splice(0,arr.length,...arr.filter(semPP)));
   // alarmes das entregas ficam só nas Entregas (no topo da lista, com a faixa vermelha)
@@ -7895,7 +7926,7 @@ function _renderFichaBase(l){
       <button class="ficha-hero-back ficha-hero-fwd${fichaFwd.length?'':' vazio'}" onclick="avancarFicha()" title="Lead seguinte" aria-label="Lead seguinte">→</button>
       <button class="ficha-hero-refresh" onclick="forcarAtualizacao()" title="Forçar atualização" aria-label="Forçar atualização">🔄</button>
       <div class="ficha-hero-inner">
-      <div class="ficha-av" style="background:rgba(255,255,255,0.15);">${ini(l.nome)}</div>
+
       <div style="flex:1;min-width:0;">
         <div class="ficha-name" style="display:flex;align-items:center;gap:6px;"><span class="en-cp" title="Tocar para copiar" onclick="enCopiar(this,event)" data-copy="${String(l.nome).replace(/"/g,'&quot;')}">${l.nome}</span></div>
         <div class="ficha-sub">${l.opp_id?l.opp_id+(subInfo?' · '+subInfo:''):(subInfo||'')}</div>
@@ -7906,6 +7937,7 @@ function _renderFichaBase(l){
           ${(l.tipo_lead&&l.tipo_lead!=='Lead MBP'&&l.tipo_lead!=='Opp MBP')?`<div onclick="toggleTambemMbp('${l.id}',event)" class="ficha-badge" style="cursor:pointer;${l.tambem_mbp?'background:rgba(255,255,255,.4);':''}">📋 ${l.tambem_mbp?(l.mbp_id_secundario||'Também MBP'):'Também MBP?'}</div>`:''}
         </div>
       </div>
+      <div class="hero-contact"><button onclick="abrirEscolhaLigar('${l.id}')">Ligar</button><button onclick="abrirTmplWA()">WhatsApp</button><button onclick="abrirTmplSMS()">SMS</button><button onclick="abrirTmplEmail()">Email</button></div>
       </div>
     </div>
 
@@ -7947,16 +7979,16 @@ function _renderFichaBase(l){
       <button onclick="abrirTmplWA()" class="action-btn"><span>💬</span>WhatsApp</button>
       <button onclick="abrirTmplSMS()" class="action-btn"><span>📱</span>SMS</button>
       <button onclick="abrirTmplEmail()" class="action-btn"><span>✉️</span>Email</button>
-      ${fichaGEHTML(l)}
     </div>
-    <div class="acoes4" style="padding:0 1rem .4rem;"><button onclick="abrirAtendeu('${l.id}')" class="btn-sem-resp btn-atendeu" style="padding:8px 4px;">📞 Atendeu / respondeu</button><button onclick="abrirSemResposta('${l.id}')" class="btn-sem-resp" style="padding:8px 4px;">📵 Sem resposta</button><button onclick="abrirEnvio('${l.id}')" class="btn-sem-resp" style="padding:8px 4px;border-color:#185FA5;color:#185FA5;background:#eef3fb;" title="Enviei mensagem / proposta / simulação">✉️ Enviei</button><button onclick="abrirPediSim('${l.id}')" class="btn-sem-resp" style="padding:8px 4px;border-color:#6b4fa0;color:#6b4fa0;background:#f3effa;" title="Pedir simulação a uma gestora (abre o email e marca o follow-up)">🏦 Pedir simulação</button></div>
+    <div class="acoes-fx"><button onclick="abrirAtendeu('${l.id}')" class="afx afx-at">Atendeu</button><button onclick="abrirSemResposta('${l.id}')" class="afx afx-sr">Sem resposta</button><button onclick="abrirEnvio('${l.id}')" class="afx afx-en" title="Enviei mensagem / proposta / simulação">Enviei</button></div>
 
     <!-- AÇÕES À VISTA (Copiar POS / Gestora) + MAIS AÇÕES -->
-    <div class="ficha-section" style="padding:.6rem 1rem;display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+    <div class="ficha-section fx-copias" style="padding:.5rem 1rem .6rem;display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
       <button onclick="copiarParaPOS('${l.id}')" class="btn" style="font-size:12px;padding:7px 12px;">📋 Copiar POS</button>
       ${empresaPOS(l)?`<button onclick="copiarEmpresaParaPOS('${l.id}')" class="btn" style="font-size:12px;padding:7px 12px;">🏢 Copiar Empresa</button>`:''}
       ${empresaPOS(l)?`<button onclick="copiarTudoParaPOS('${l.id}')" class="btn" style="font-size:12px;padding:7px 12px;color:#1e7a4a;" title="Copia pessoal+empresa juntos — precisa do AutoHotkey actualizado">📋🏢 Copiar tudo</button>`:''}
       <button onclick="copiarGestora('${l.id}')" class="btn" style="font-size:12px;padding:7px 12px;">👩‍💼 Copiar Gestora</button>
+      <button onclick="abrirPediSim('${l.id}')" class="btn" style="font-size:12px;padding:7px 12px;" title="Pedir simulação a uma gestora (abre o email e marca o follow-up)">🏦 Pedir simulação</button>
       <button onclick="toggleFichaMais('${l.id}')" class="btn" id="fm-btn" style="font-size:12px;padding:7px 12px;margin-left:auto;font-weight:600;">⋯ Mais ações</button>
     </div>
     <div id="fm-mais" style="display:${_fichaMaisAberto===String(l.id)?'block':'none'};padding:.2rem 1rem .8rem;border-bottom:1px solid #eee;">
@@ -7985,6 +8017,15 @@ function _renderFichaBase(l){
       </div>
     </div>
 
+    <div class="ficha-corpo"><div class="fc-esq">
+    <div class="fc-o1">
+    <!-- FOLLOW-UP -->
+    <div class="ficha-section alt">
+      <p class="sec-title">Follow-up</p>
+      ${followBox}
+    </div>
+
+    </div><div class="fc-o2">
     <!-- NOTA RÁPIDA (logo abaixo, sempre visível) -->
     <div class="ficha-section alt">
       <div style="display:flex;align-items:center;gap:4px;">
@@ -7994,7 +8035,7 @@ function _renderFichaBase(l){
       <div id="ni-tmpl-${l.id}" style="display:none;flex-wrap:wrap;gap:5px;margin-bottom:6px;">
         ${['WhatsApp + Email','SMS + Email','WhatsApp','Email','Enviados últimos contactos'].map(t=>`<button type="button" onclick="const ta=document.getElementById('ni-${l.id}');ta.value=ta.value?ta.value+' '+'${t}':'${t}';document.getElementById('ni-tmpl-${l.id}').style.display='none';ta.focus();" class="btn sm" style="font-size:11px;padding:4px 8px;">${t}</button>`).join('')}
       </div>
-      <textarea class="finput" id="ni-${l.id}" placeholder="O que aconteceu? (ou usa o microfone)" style="height:68px;margin-bottom:6px;font-size:13px;"></textarea>
+      <textarea class="finput" id="ni-${l.id}" placeholder="O que aconteceu? (ou usa o microfone)" style="height:52px;margin-bottom:6px;font-size:13px;"></textarea>
       <div style="display:flex;gap:8px;">
         <button class="btn primary full" onclick="addNota('${l.id}')" style="font-size:13px;">Guardar nota</button>
       </div>
@@ -8003,66 +8044,7 @@ function _renderFichaBase(l){
 
     ${sugsHtml}
 
-    <!-- DADOS (compactos) -->
-    <div class="ficha-section dados-section">
-      <div style="display:flex;justify-content:space-between;align-items:center;">
-        <p class="sec-title" style="margin:0;">Dados</p>
-        <button onclick="abrirEditar('${l.id}')" class="btn sm" style="font-size:11px;padding:4px 10px;color:#888;">✏️ Editar Dados</button>
-      </div>
-      ${l.tambem_mbp?`<div class="drow dcol-full" style="background:#fdecea;margin:0 -1rem;padding:.5rem 1rem;"><span class="dlbl" style="color:#c0392b;font-weight:700;">📋 Também gerou MBP</span><span class="dval" style="color:#c0392b;font-weight:700;">${l.mbp_id_secundario||'(sem ID)'}</span></div>`:''}
-
-      <div class="dcol">
-      <div class="drow" style="cursor:pointer;" onclick="const el=document.getElementById('extra-datas-${l.id}');const ab=el.style.display!=='none';el.style.display=ab?'none':'block';this.querySelector('.seta-extra').textContent=ab?'▾':'▴';">
-        <span class="dlbl">Recebida <span class="seta-extra" style="font-size:10px;color:#bbb;">▾</span></span>
-        <span class="dval">${fmtDataHoraSimples(l.criado,l.criado_hora)}</span>
-      </div>
-      <div id="extra-datas-${l.id}" style="display:none;">
-        <div class="drow"><span class="dlbl" style="padding-left:10px;color:#bbb;">Pedido de informação</span><span class="dval">${fmtDataHoraSimples(l.pedido_info_data,l.pedido_info_hora)}</span></div>
-        <div class="drow"><span class="dlbl" style="padding-left:10px;color:#bbb;">Notificação recebida</span><span class="dval">${fmtDataHoraSimples(l.criado,l.criado_hora)}</span></div>
-        <div class="drow"><span class="dlbl" style="padding-left:10px;color:#bbb;">Inserida na app</span><span class="dval">${formatDataHora(l.criado_app)}</span></div>
-        <div class="drow"><span class="dlbl" style="padding-left:10px;color:#bbb;">Tratada</span><span class="dval">${formatDataHora(l.primeiro_contacto)}</span></div>
-      </div>
-      <div class="drow"><span class="dlbl">Modelo do Pedido de Informação</span><span class="dval">${l.carro||'—'}</span></div>
-      ${(nsMatricula(l)||ehNovidadeSemana(l))?`<div class="drow"><span class="dlbl">Matrícula (Novidade da Semana)</span><span class="dval" style="${nsMatricula(l)?'':'color:#b5451b;'}">${nsMatricula(l)||'Por preencher'}</span></div>`:''}
-      ${l.modelo_interesse_real?`<div class="drow"><span class="dlbl">Modelo${modelosInteresseLista(l).length>1?'s':''} de Interesse Real</span><span class="dval">${modelosInteresseLista(l).map(x=>String(x).replace(/</g,'&lt;')).join('<br>')}</span></div>`:''}
-      <div style="margin:4px 0 6px;"><button class="btn sm" onclick="abrirDescontos('${l.id}')">📊 Descontos</button></div>
-      ${cr('KOM',l.kom)}
-      ${l.cliente_existente&&l.cliente_existente!==false&&l.cliente_existente!=='false'?cr('Cliente exist.',l.cliente_existente===true||l.cliente_existente==='true'?'Sim':l.cliente_existente):''}
-      ${cr('PP ou Financiamento',l.financiamento==='Sim'?'Financiamento':l.financiamento)}
-      ${l.financiamento==='Financiamento'||l.financiamento==='Sim'||l.financiamento==='Financiamento Externo'?`
-        ${l.financiamento_tipo?`<div class="drow"><span class="dlbl" style="padding-left:10px;color:#bbb;">Tipo</span><span class="dval">${l.financiamento_tipo}</span></div>`:''}
-        ${l.financiamento_gestora?`<div class="drow"><span class="dlbl" style="padding-left:10px;color:#bbb;">Gestora</span><span class="dval">${l.financiamento_gestora}</span></div>`:''}
-        ${l.financiamento_financeira?`<div class="drow"><span class="dlbl" style="padding-left:10px;color:#bbb;">Financeira</span><span class="dval">${l.financiamento_financeira}</span></div>`:''}
-      `:''}
-      ${l.financiamento_obs?`<div class="drow"><span class="dlbl" style="padding-left:10px;color:#bbb;">Obs.</span><span class="dval" style="color:#666;font-weight:400;">${l.financiamento_obs}</span></div>`:''}
-      ${l.negociacao_fora?cr('Negoc. fora',l.negociacao_fora):''}
-      ${l.relacao_interna?cr('Referência',l.relacao_interna):''}
-      </div>
-
-      <div class="dcol">
-      ${cr('Tipo',l.tipo)}
-      ${crTel(l.tel_categoria?'Telemóvel ('+l.tel_categoria+')':'Telemóvel',l.tel)}
-      ${(l.telefones_adicionais&&l.telefones_adicionais.length)?l.telefones_adicionais.map(t=>crTel(t.nota?'Tel. ('+t.nota+')':'Tel. adicional',t.tel)).join(''):''}
-      ${cr(l.email_categoria?'Email ('+l.email_categoria+')':'Email',l.email)}
-      ${(l.emails_adicionais&&l.emails_adicionais.length)?l.emails_adicionais.map(e=>cr(e.nota?'Email ('+e.nota+')':'Email adicional',e.email)).join(''):''}
-      ${l.empresa_nome?cr('Nome da empresa',l.empresa_nome):''}
-      ${l.nif?cr('NIPC',l.nif):''}
-      ${(ehTipoEmpresaSocio(l.tipo))&&l.frota?cr('Frota',l.frota):''}
-      ${l.cae_rent&&l.cae_rent!==false&&l.cae_rent!=='false'?cr('CAE Rent/Auto',l.cae_rent===true||l.cae_rent==='true'?'Sim':l.cae_rent):''}
-      ${(l.pessoas_adicionais&&l.pessoas_adicionais.length)?l.pessoas_adicionais.map(p=>cr(p.parentesco?'Pessoa adicional ('+p.parentesco+')':'Pessoa adicional',[p.nome,p.tel,p.email].filter(Boolean).join(' · '))).join(''):''}
-      </div>
-
-      <div class="dcol">
-      ${renderRetomaDados(l)}
-      </div>
-    </div>
-
-    <!-- FOLLOW-UP -->
-    <div class="ficha-section alt">
-      <p class="sec-title">Follow-up</p>
-      ${followBox}
-    </div>
-
+    </div><div class="fc-o5">
     <!-- HISTÓRICO -->
     <div class="ficha-section">
       <p class="sec-title">Histórico</p>
@@ -8167,6 +8149,64 @@ function _renderFichaBase(l){
         <span style="font-size:13px;font-weight:600;color:${l.bitrix_ok?'#276b2f':'#9a6510'};">${l.bitrix_ok?'Inserida no Bitrix':'Pendente — inserir no Bitrix'}</span>
       </div>`:''}
     `)}
+    </div>
+    </div><div class="fc-dir"><div class="fc-o3">
+    <!-- DADOS (compactos) -->
+    <div class="ficha-section dados-section">
+      <div style="display:flex;justify-content:space-between;align-items:center;">
+        <p class="sec-title" style="margin:0;">Dados</p>
+        <button onclick="abrirEditar('${l.id}')" class="btn sm" style="font-size:11px;padding:4px 10px;color:#888;">✏️ Editar Dados</button>
+      </div>
+      <div class="dcol-full" id="ficha-ge-wrap">${fichaGEHTML(l)}</div>
+      ${l.tambem_mbp?`<div class="drow dcol-full" style="background:#fdecea;margin:0 -1rem;padding:.5rem 1rem;"><span class="dlbl" style="color:#c0392b;font-weight:700;">📋 Também gerou MBP</span><span class="dval" style="color:#c0392b;font-weight:700;">${l.mbp_id_secundario||'(sem ID)'}</span></div>`:''}
+
+      <div class="dcol">
+      <div class="drow" style="cursor:pointer;" onclick="const el=document.getElementById('extra-datas-${l.id}');const ab=el.style.display!=='none';el.style.display=ab?'none':'block';this.querySelector('.seta-extra').textContent=ab?'▾':'▴';">
+        <span class="dlbl">Recebida <span class="seta-extra" style="font-size:10px;color:#bbb;">▾</span></span>
+        <span class="dval">${fmtDataHoraSimples(l.criado,l.criado_hora)}</span>
+      </div>
+      <div id="extra-datas-${l.id}" style="display:none;">
+        <div class="drow"><span class="dlbl" style="padding-left:10px;color:#bbb;">Pedido de informação</span><span class="dval">${fmtDataHoraSimples(l.pedido_info_data,l.pedido_info_hora)}</span></div>
+        <div class="drow"><span class="dlbl" style="padding-left:10px;color:#bbb;">Notificação recebida</span><span class="dval">${fmtDataHoraSimples(l.criado,l.criado_hora)}</span></div>
+        <div class="drow"><span class="dlbl" style="padding-left:10px;color:#bbb;">Inserida na app</span><span class="dval">${formatDataHora(l.criado_app)}</span></div>
+        <div class="drow"><span class="dlbl" style="padding-left:10px;color:#bbb;">Tratada</span><span class="dval">${formatDataHora(l.primeiro_contacto)}</span></div>
+      </div>
+      <div class="drow"><span class="dlbl">Modelo do Pedido de Informação</span><span class="dval">${l.carro||'—'}</span></div>
+      ${(nsMatricula(l)||ehNovidadeSemana(l))?`<div class="drow"><span class="dlbl">Matrícula (Novidade da Semana)</span><span class="dval" style="${nsMatricula(l)?'':'color:#b5451b;'}">${nsMatricula(l)||'Por preencher'}</span></div>`:''}
+      ${l.modelo_interesse_real?`<div class="drow"><span class="dlbl">Modelo${modelosInteresseLista(l).length>1?'s':''} de Interesse Real</span><span class="dval">${modelosInteresseLista(l).map(x=>String(x).replace(/</g,'&lt;')).join('<br>')}</span></div>`:''}
+      <div style="margin:4px 0 6px;"><button class="btn sm" onclick="abrirDescontos('${l.id}')">📊 Descontos</button></div>
+      ${cr('KOM',l.kom)}
+      ${l.cliente_existente&&l.cliente_existente!==false&&l.cliente_existente!=='false'?cr('Cliente exist.',l.cliente_existente===true||l.cliente_existente==='true'?'Sim':l.cliente_existente):''}
+      ${cr('PP ou Financiamento',l.financiamento==='Sim'?'Financiamento':l.financiamento)}
+      ${l.financiamento==='Financiamento'||l.financiamento==='Sim'||l.financiamento==='Financiamento Externo'?`
+        ${l.financiamento_tipo?`<div class="drow"><span class="dlbl" style="padding-left:10px;color:#bbb;">Tipo</span><span class="dval">${l.financiamento_tipo}</span></div>`:''}
+        ${l.financiamento_gestora?`<div class="drow"><span class="dlbl" style="padding-left:10px;color:#bbb;">Gestora</span><span class="dval">${l.financiamento_gestora}</span></div>`:''}
+        ${l.financiamento_financeira?`<div class="drow"><span class="dlbl" style="padding-left:10px;color:#bbb;">Financeira</span><span class="dval">${l.financiamento_financeira}</span></div>`:''}
+      `:''}
+      ${l.financiamento_obs?`<div class="drow"><span class="dlbl" style="padding-left:10px;color:#bbb;">Obs.</span><span class="dval" style="color:#666;font-weight:400;">${l.financiamento_obs}</span></div>`:''}
+      ${l.negociacao_fora?cr('Negoc. fora',l.negociacao_fora):''}
+      ${l.relacao_interna?cr('Referência',l.relacao_interna):''}
+      </div>
+
+      <div class="dcol">
+      ${cr('Tipo',l.tipo)}
+      ${crTel(l.tel_categoria?'Telemóvel ('+l.tel_categoria+')':'Telemóvel',l.tel)}
+      ${(l.telefones_adicionais&&l.telefones_adicionais.length)?l.telefones_adicionais.map(t=>crTel(t.nota?'Tel. ('+t.nota+')':'Tel. adicional',t.tel)).join(''):''}
+      ${cr(l.email_categoria?'Email ('+l.email_categoria+')':'Email',l.email)}
+      ${(l.emails_adicionais&&l.emails_adicionais.length)?l.emails_adicionais.map(e=>cr(e.nota?'Email ('+e.nota+')':'Email adicional',e.email)).join(''):''}
+      ${l.empresa_nome?cr('Nome da empresa',l.empresa_nome):''}
+      ${l.nif?cr('NIPC',l.nif):''}
+      ${(ehTipoEmpresaSocio(l.tipo))&&l.frota?cr('Frota',l.frota):''}
+      ${l.cae_rent&&l.cae_rent!==false&&l.cae_rent!=='false'?cr('CAE Rent/Auto',l.cae_rent===true||l.cae_rent==='true'?'Sim':l.cae_rent):''}
+      ${(l.pessoas_adicionais&&l.pessoas_adicionais.length)?l.pessoas_adicionais.map(p=>cr(p.parentesco?'Pessoa adicional ('+p.parentesco+')':'Pessoa adicional',[p.nome,p.tel,p.email].filter(Boolean).join(' · '))).join(''):''}
+      </div>
+
+      <div class="dcol">
+      ${renderRetomaDados(l)}
+      </div>
+    </div>
+
+    </div></div></div>
     <div style="height:1rem;"></div>
   `;}
 
