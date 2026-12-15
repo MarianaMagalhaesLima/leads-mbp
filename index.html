@@ -3292,7 +3292,7 @@ const SYNC_QUEUE_KEY='leads_sync_queue';
 // que chegue depois de uma mais recente (ex: a fila a reenviar uma cópia antiga depois de já teres fechado a lead).
 const DEV_ID=(()=>{try{let d=localStorage.getItem('dev_id');if(!d){d='d'+Date.now().toString(36)+Math.random().toString(36).slice(2,7);localStorage.setItem('dev_id',d);}return d;}catch(e){return 'd-sem-storage';}})();
 // Versão da app enviada em cada gravação: o servidor recusa gravações de versões antigas (com a falha das cópias antigas)
-const VERSAO_APP='2.4.6';
+const VERSAO_APP='2.4.8';
 // O número da versão no ecrã e no separador vem sempre daqui (antes estava escrito à mão e ficava para trás)
 (function(){const v='v'+VERSAO_APP;try{document.title='Leads MBP '+v;document.querySelectorAll('.app-version').forEach(e=>e.textContent=v+' 🔄');const b=document.getElementById('versao-btn');if(b)b.textContent='🔄 '+v;}catch(e){}})();
 function paraEnvio(lead,mud){const o={...lead,extras:{...((lead.extras&&typeof lead.extras==='object')?lead.extras:{}),_ts:lead._localTs||Date.now(),_dev:DEV_ID}};delete o._mudou;delete o._full;delete o._qver;if(mud)o._mudou=mud;o._ver=VERSAO_APP;return o;}
@@ -4809,6 +4809,16 @@ function descOpcoes(v,c){
   }
   return out;
 }
+// Empresa/ENI/Sócio: as condições de Particular dão mais Apoio MBP? (só informa; aplica-se ao tocar)
+function descComparaParticular(v,ctx){
+  if(!v||!ctx||ctx.cliente==='Particular'||ctx.cliente==='Ainda não sabe')return null;
+  const val=o=>!o.texto&&!o.info&&o.mbp>0;
+  const emp=descOpcoes(v,ctx).filter(o=>val(o)&&o.nome!=='Apoio Particular').reduce((m,o)=>Math.max(m,o.mbp),0);
+  const ps=descOpcoes(v,{...ctx,cliente:'Particular'}).filter(val);if(!ps.length)return null;
+  const best=ps.reduce((a,b)=>b.mbp>a.mbp?b:a);
+  if(best.mbp<=emp+1e-9)return null;
+  return{nome:best.nome,part:best.mbp,emp,dif:Math.round((best.mbp-emp)*100)/100};
+}
 function descComissao(sccs,stock){
   let base=sccs<=0?1.75:sccs<=4?1.25:sccs<=6?0.75:0.5;
   return{base,total:base+(stock?0.5:0)};
@@ -4820,7 +4830,7 @@ function abrirDescontos(id){
   const fin=l&&l.financiamento_financeira==='MBF';
   _descEstado={lead:l?String(l.id):'',ints,versao:ints[0]||'',
     cliente:(l&&l.tipo)||'Particular',frota:(l&&l.frota)||'',rac:!!(l&&(l.cae_rent==='Sim'||l.cae_rent===true||l.tipo_lead==='Lead SCCS (RAC)')),
-    mbf:!!fin,stock:false,sccs:''};
+    mbf:!!fin,stock:false,sccs:'',como:''};
   renderDescontos();
 }
 function descSet(k,v){_descEstado[k]=v;renderDescontos();}
@@ -4842,7 +4852,8 @@ function renderDescontos(){
       <div><label class="flabel">Modelo</label>${sel('desc-linha',[['','— Selecionar —'],...descLinhas().map(m=>[m,m])],linhaSel,"_descEstado.linha=this.value;_descEstado.versao='';renderDescontos();")}</div>
       <div><label class="flabel">Versão</label>${sel('desc-versao',[['','— Selecionar —'],...DESC.versoes.filter(x=>x[1]===linhaSel).map(x=>[x[0],x[0]])],e.versao,"descSet('versao',this.value)")}</div>
       <div><label class="flabel">Tipo de cliente</label>${sel('desc-cliente',[['Particular','Particular'],['ENI','ENI'],['Empresa','Empresa'],['Sócio de Empresa','Sócio de Empresa'],[TIPO_DECL_COLAB,'Empresa - Declaração colaborador'],['Ainda não sabe','Ainda não sabe (Particular ou Empresa)']],e.cliente,"descSet('cliente',this.value)")}</div>
-      <div style="display:${isEmp?'block':'none'};"><label class="flabel">${e.cliente===TIPO_DECL_COLAB?'Frota da empresa do colaborador':'Frota'}</label>${sel('desc-frota',[['','— Selecionar —'],...FROTA_TIPOS.map(f=>[f,f])],frotaTipoDe(e.frota),"descSet('frota',this.value)")}</div>
+      ${isEmp&&e.cliente!=='Ainda não sabe'?`<div><label class="flabel">Desconto como</label>${sel('desc-como',[['','Igual ao tipo de cliente'],['Particular','Particular']],e.como||'',"descSet('como',this.value)")}</div>`:''}
+      <div style="display:${isEmp&&e.como!=='Particular'?'block':'none'};"><label class="flabel">${e.cliente===TIPO_DECL_COLAB?'Frota da empresa do colaborador':'Frota'}</label>${sel('desc-frota',[['','— Selecionar —'],...FROTA_TIPOS.map(f=>[f,f])],frotaTipoDe(e.frota),"descSet('frota',this.value)")}</div>
     </div>
     <div style="display:flex;gap:14px;flex-wrap:wrap;margin-top:8px;font-size:13px;">
       ${isEmp?`<label style="display:flex;align-items:center;gap:5px;cursor:pointer;"><input type="checkbox" ${e.rac?'checked':''} onchange="descSet('rac',this.checked)" style="width:16px;height:16px;">RAC / comércio automóvel</label>`:''}
@@ -4857,7 +4868,13 @@ function renderDescontos(){
       <div><div style="font-size:12px;font-weight:700;color:#888;margin-top:10px;">SE FOR PARTICULAR</div>${descCenarioHTML(v,{...e,cliente:'Particular'})}</div>
       <div><div style="font-size:12px;font-weight:700;color:#888;margin-top:10px;">SE FOR EMPRESA${e.frota?' ('+esc(e.frota)+')':''}</div>${e.frota?descCenarioHTML(v,{...e,cliente:'Empresa'}):'<div style="font-size:13px;color:#888;margin-top:6px;">Escolhe a Frota da empresa.</div>'}</div>
     </div>`;
-  } else html+=descCenarioHTML(v,e);
+  } else if(e.como==='Particular'&&isEmp){
+    html+=`<div id="desc-partic-aviso" style="background:#fdecea;color:#a3281a;font-size:12.5px;border-radius:8px;padding:6px 10px;margin-top:12px;line-height:1.45;">Condições de Particular para ${esc(e.cliente)}: fatura e financiamento em nome do particular, com cessão da posição contratual para a empresa.</div>`+descCenarioHTML(v,{...e,cliente:'Particular'});
+  } else {
+    const cmp=isEmp?descComparaParticular(v,e):null;
+    if(cmp)html+=`<div id="desc-cmp" style="background:#fff4e0;color:#7a4e08;font-size:12.5px;border-radius:8px;padding:6px 10px;margin-top:12px;">Como Particular: ${esc(cmp.nome)} — MBP ${descFmtPct(cmp.part)} (+${descFmtPct(cmp.dif)}) · <a href="#" onclick="descSet('como','Particular');return false;" style="color:#7a4e08;font-weight:700;">Ver</a></div>`;
+    html+=descCenarioHTML(v,e);
+  }
   if(v){
     html+=`<div style="font-size:11.5px;color:#888;margin-top:12px;line-height:1.5;">Preço base ${descFmtEur(v[3])} · PVP ${descFmtEur(v[4])} (sem opcionais)${v[7]?'<br>'+esc(v[7]):''}</div>`;
   }
@@ -5023,6 +5040,13 @@ const MODELOS_MB={
   'Mercedes-AMG SL (R232)':['43','55 4Matic+','63 4Matic+','63 S E Performance'],
   'Mercedes-Maybach SL (Z232)':['680 Monogram Series']
 };
+// Desconto da venda com condições de Particular (cliente empresa): na Entrega não há ficha de frota, só a pasta da empresa
+function enDescPartic(l){const d=l&&l.fecho_info&&l.fecho_info.desconto;return !!(d&&d.como==='Particular');}
+function enEmpresaPasta(l){
+  const ti=((l&&l.fecho_info)||{}).titular||{};const t=String(ti.nome||'').trim();
+  if(t&&t.toLowerCase()!==String(l.nome||'').trim().toLowerCase())return t;
+  return String(l.empresa_nome||'').trim();
+}
 function renderFrotaSelect(prefix,valorAtual,extraOnchange){
   const val=valorAtual||'';
   let tipoSel='',obs='';
@@ -5134,7 +5158,7 @@ function snapTodos(){(leads||[]).forEach(snapLead);}
 const REG_IGNORAR=new Set(['notas','_localTs','_savedAt','primeiro_contacto','criado_app','lembretes_estado','id']);
 const REG_LBL={nome:'Nome',tel:'Telemóvel',email:'Email',carro:'Modelo do pedido',kom:'KOM',tipo:'Tipo de cliente',nif:'NIF/NIPC',frota:'Frota',cae_rent:'CAE Rent/Auto',cliente_existente:'Cliente existente',opp_id:'ID MBP',tipo_lead:'Tipo de lead',estado:'Estado',follow_data:'Follow-up (data)',follow_hora:'Follow-up (hora)',follow_nota:'Follow-up (descrição)',negociacao_fora:'Negociação fora',relacao_interna:'Relação/referência',td_pedido:'Test drive pedido',td_agendado:'Test drive agendado',td_stand:'Stand do test drive',td_esp:'Especialista do test drive',td_modelo:'Modelo do test drive',td_realizado:'Test drive realizado',td_realizado_data:'Data do test drive realizado',reuniao_data:'Reunião (data)',reuniao_local:'Reunião (local)',reuniao_notas:'Reunião (notas)',reuniao_realizada:'Reunião realizada',bitrix_ok:'Inserida no Bitrix',financiamento:'PP ou financiamento',retoma:'Retoma',financiamento_tipo:'Tipo de financiamento',financiamento_financeira:'Financeira',financiamento_gestora:'Gestora',financiamento_financeira:'Financeira',financiamento_obs:'Obs. financiamento',retoma_obs:'Obs. retoma',empresa_nome:'Empresa',negocio_quente:'Negócio quente',fixada:'Fixada',tambem_mbp:'Também MBP',mbp_id_secundario:'2.º ID MBP',fecho_motivo:'Motivo do fecho',fecho_notas:'Notas do fecho',lista_negra:'Lista negra',lista_negra_motivo:'Motivo da lista negra',martelada:'🔨',modelo_interesse_real:'Modelo de interesse real',tel_categoria:'Categoria do telemóvel',email_categoria:'Categoria do email',data_apagada:'Apagada em',criado:'Recebida em (data)',criado_hora:'Recebida em (hora)',criado_hora:'Hora de criação',email_recebido:'Email recebido',pedido_info_data:'Pedido de informação',propostas:'Propostas',preferencias:'Preferências',retomas:'Retomas',pessoas_adicionais:'Pessoas adicionais',telefones_adicionais:'Telefones adicionais',emails_adicionais:'Emails adicionais',reunioes_extra:'Outras reuniões',reaberturas:'Reaberturas'};
 const REG_GRUPO={entrega_info:'Entrega',fecho_info:'Venda',retoma_info:'Retoma',extras:'Outros'};
-const REG_SUB={auto_rececao_original:'Auto de receção ORIGINAL',usado_tipo:'Tipo de usado',retoma_terceiro_nome:'Retoma em nome de (terceiro)',retoma_terceiro_modo:'Terceiro da retoma vai assinar',retoma_terceiro_ok:'Terceiro da retoma tratado',retoma_ver_modelo:'Retoma conferida: modelo',retoma_ver_matricula:'Retoma conferida: matrícula',retoma_ver_data:'Retoma conferida: data da matrícula',retoma_ver_km:'Retoma conferida: quilometragem',retoma_pode_desistir:'Cliente pode desistir da retoma',retoma_mantem_confirmado:'Confirmou que mantém a retoma',pep:'Pessoa politicamente exposta (PEP)',pep_juridico:'PEP validado pelo jurídico',fin_externo_secretaria:'Docs do financiamento externo validados pela secretaria',resumo_contas_gestora:'Resumo de contas enviado pela gestora',pagamento_cliente_avisado:'Cliente avisado do pagamento',doc_branqueamento:'Declaração PEP assinada',modelo:'Modelo',tipo_entrega:'Tipo de entrega',komission:'Komission',utilizador_servico:'Andava com o carro',origem:'Origem',gestora_entrega:'Gestora da entrega',gestora_cliente:'Gestora do cliente',financiamento_modo:'Pagamento',financiamento_tipo:'Tipo de financiamento',financiamento_financeira:'Financeira',financiamento_aprovado_chk:'Financiamento aprovado',fin_externo_aprovacao:'Aprovação do financiamento externo',fin_externo_autorizacao:'Autorização do financiamento externo',fin_externo_auto_rececao:'Auto de receção',observacoes:'Observações',local:'Local',especialista:'Especialista',previsao_entrega:'Previsão de entrega',novas_previsoes:'Novas previsões',carro_chegou:'Carro chegou',agendada:'Entrega agendada',encomenda_realizada_estado:'Encomenda realizada',encomenda_confirmada_estado:'Encomenda confirmada',data:'Data da entrega',hora:'Hora da entrega',seguro_tratado:'Seguro tratado',seguro_connosco:'Seguro connosco',five_star_rater:'5 Star Rater',five_star_martelado:'5 Star martelado',contrato_assinado:'Contrato assinado',sinal_confirmado:'Sinal confirmado',sinal_valor:'Valor do sinal',sem_sinal:'Sem sinal',preparacao_pedida:'Preparação pedida',preparacao_pronta:'Preparação pronta',doc_certidao_permanente:'Certidão permanente',doc_rcbe:'RCBE',doc_cc_assinante:'CC de quem assina',doc_cc:'CC',doc_morada:'Comprovativo de morada',doc_profissao:'Comprovativo de profissão',retoma_entrega:'Retoma',retoma_modelo:'Modelo da retoma',retoma_matricula:'Matrícula da retoma',retoma_data_matricula:'Data de matrícula da retoma',retoma_km_contrato:'Km da retoma (contrato)',retoma_km_entrega:'Km da retoma (entrega)',retoma_valor:'Valor da retoma',retoma_iva:'IVA dedutível da retoma',retoma_destino:'Retoma vai para',retoma_comerciante:'Comerciante da retoma',retoma_destino_venda:'Destino da retoma',retoma_nome:'Retoma em nome de',retoma_fatura_empresa:'Fatura da retoma (empresa)',retoma_obs:'Obs. da retoma',pagamento_viatura:'Pagamento da viatura',pagamento_iuc_estado:'IUC',aniv_nao_indicou:'Aniversário não indicado',combustivel:'Combustível',retoma_fatura_entregue:'Fatura da retoma entregue',retoma_fatura_na:'Fatura da retoma N/A',seguro_cert_provisorio:'Certificado provisório do seguro',dois_comandos_chave:'Dois comandos/chaves',inspecao_valida:'Inspeção válida',dua:'DUA',cabos_carregamento:'Cabos de carregamento originais',manuais:'Manuais',retoma_aval_comandos:'Retoma avaliada com quantos comandos',retoma_eletrica:'Retoma elétrica ou híbrida plug-in',frota_tipo:'Frota',frota:'Frota do cliente',frota_carregada_pasta:'Frota carregada na pasta',frota_validada:'Frota validada',matricula_pedida:'Matrícula pedida',matricula_atribuida:'Matrícula atribuída',matricula:'Matrícula',entregue:'Entregue',entregue_data:'Data de entrega efetiva',obs_entrega:'Observações da entrega',tipo:'Tipo',tipo_novo:'Novo de',previsao:'Previsão',desconto:'Desconto',titular:'Fica em nome de',decl_check:'Requisitos da declaração',veiculo:'Viatura',avaliacao_sccs:'Avaliação SCCS',avaliacao_sccs_avaliador:'Avaliador',entrega_prevista:'Entrega prevista',notas_extra:'Notas'};
+const REG_SUB={auto_rececao_original:'Auto de receção ORIGINAL',usado_tipo:'Tipo de usado',retoma_terceiro_nome:'Retoma em nome de (terceiro)',retoma_terceiro_modo:'Terceiro da retoma vai assinar',retoma_terceiro_ok:'Terceiro da retoma tratado',retoma_ver_modelo:'Retoma conferida: modelo',retoma_ver_matricula:'Retoma conferida: matrícula',retoma_ver_data:'Retoma conferida: data da matrícula',retoma_ver_km:'Retoma conferida: quilometragem',retoma_pode_desistir:'Cliente pode desistir da retoma',retoma_mantem_confirmado:'Confirmou que mantém a retoma',pep:'Pessoa politicamente exposta (PEP)',pep_juridico:'PEP validado pelo jurídico',fin_externo_secretaria:'Docs do financiamento externo validados pela secretaria',resumo_contas_gestora:'Resumo de contas enviado pela gestora',pagamento_cliente_avisado:'Cliente avisado do pagamento',doc_branqueamento:'Declaração PEP assinada',modelo:'Modelo',tipo_entrega:'Tipo de entrega',komission:'Komission',utilizador_servico:'Andava com o carro',origem:'Origem',gestora_entrega:'Gestora da entrega',gestora_cliente:'Gestora do cliente',financiamento_modo:'Pagamento',financiamento_tipo:'Tipo de financiamento',financiamento_financeira:'Financeira',financiamento_aprovado_chk:'Financiamento aprovado',fin_externo_aprovacao:'Aprovação do financiamento externo',fin_externo_autorizacao:'Autorização do financiamento externo',fin_externo_auto_rececao:'Auto de receção',observacoes:'Observações',local:'Local',especialista:'Especialista',previsao_entrega:'Previsão de entrega',novas_previsoes:'Novas previsões',carro_chegou:'Carro chegou',agendada:'Entrega agendada',encomenda_realizada_estado:'Encomenda realizada',encomenda_confirmada_estado:'Encomenda confirmada',data:'Data da entrega',hora:'Hora da entrega',seguro_tratado:'Seguro tratado',seguro_connosco:'Seguro connosco',five_star_rater:'5 Star Rater',five_star_martelado:'5 Star martelado',contrato_assinado:'Contrato assinado',sinal_confirmado:'Sinal confirmado',sinal_valor:'Valor do sinal',sem_sinal:'Sem sinal',preparacao_pedida:'Preparação pedida',preparacao_pronta:'Preparação pronta',doc_certidao_permanente:'Certidão permanente',doc_rcbe:'RCBE',doc_cc_assinante:'CC de quem assina',doc_cc:'CC',doc_morada:'Comprovativo de morada',doc_profissao:'Comprovativo de profissão',retoma_entrega:'Retoma',retoma_modelo:'Modelo da retoma',retoma_matricula:'Matrícula da retoma',retoma_data_matricula:'Data de matrícula da retoma',retoma_km_contrato:'Km da retoma (contrato)',retoma_km_entrega:'Km da retoma (entrega)',retoma_valor:'Valor da retoma',retoma_iva:'IVA dedutível da retoma',retoma_destino:'Retoma vai para',retoma_comerciante:'Comerciante da retoma',retoma_destino_venda:'Destino da retoma',retoma_nome:'Retoma em nome de',retoma_fatura_empresa:'Fatura da retoma (empresa)',retoma_obs:'Obs. da retoma',pagamento_viatura:'Pagamento da viatura',pagamento_iuc_estado:'IUC',aniv_nao_indicou:'Aniversário não indicado',combustivel:'Combustível',retoma_fatura_entregue:'Fatura da retoma entregue',retoma_fatura_na:'Fatura da retoma N/A',seguro_cert_provisorio:'Certificado provisório do seguro',dois_comandos_chave:'Dois comandos/chaves',inspecao_valida:'Inspeção válida',dua:'DUA',cabos_carregamento:'Cabos de carregamento originais',manuais:'Manuais',retoma_aval_comandos:'Retoma avaliada com quantos comandos',retoma_eletrica:'Retoma elétrica ou híbrida plug-in',frota_tipo:'Frota',frota:'Frota do cliente',frota_carregada_pasta:'Frota carregada na pasta',frota_validada:'Frota validada',frota_pasta_empresa:'Pasta da empresa criada (desconto de Particular)',matricula_pedida:'Matrícula pedida',matricula_atribuida:'Matrícula atribuída',matricula:'Matrícula',entregue:'Entregue',entregue_data:'Data de entrega efetiva',obs_entrega:'Observações da entrega',tipo:'Tipo',tipo_novo:'Novo de',previsao:'Previsão',desconto:'Desconto',titular:'Fica em nome de',decl_check:'Requisitos da declaração',veiculo:'Viatura',avaliacao_sccs:'Avaliação SCCS',avaliacao_sccs_avaliador:'Avaliador',entrega_prevista:'Entrega prevista',notas_extra:'Notas'};
 const REG_SUB_IGNORAR=new Set(['ics_uid','tarefa_id']);
 function _regVazio(v){return v===undefined||v===null||v===''||v===false||(Array.isArray(v)&&!v.length)||(typeof v==='object'&&!Array.isArray(v)&&!Object.keys(v).length);}
 function _regFmt(v,k){
@@ -5221,7 +5245,7 @@ function avisosEntrega(l){
   else if((ei.financiamento_modo==='Financiamento'||ei.financiamento_modo==='Financiamento Externo')&&!ei.financiamento_aprovado_chk)out.push('Financiamento ainda não aprovado');
   if(tipo!=='Usado'){
     const temFrota=!!ei.frota_tipo||(empresa&&/frota/i.test(String(l.frota||''))&&!/sem frota/i.test(String(l.frota||'')));
-    if(temFrota&&!ei.frota_validada)out.push(ei.frota_carregada_pasta?'Frota por validar':'Frota por tratar');
+    if(temFrota&&!ei.frota_validada&&!enDescPartic(l))out.push(ei.frota_carregada_pasta?'Frota por validar':'Frota por tratar');
   }
   if(!ei.seguro_connosco||ei.seguro_connosco==='Indeciso'||ei.seguro_connosco==='Ainda não sabe')out.push('Seguro por definir');
   if(!ei.pep)out.push('Perguntar se é pessoa politicamente exposta (PEP)');
@@ -5323,7 +5347,7 @@ function abrirEditarDesconto(id){
   const d=(l.fecho_info||{}).desconto;
   const ei=l.entrega_info||{};
   const versaoIni=d&&d.versao?d.versao:((ei.modelo&&descVersao(ei.modelo))?ei.modelo:((l.fecho_info&&l.fecho_info.modelo&&descVersao(l.fecho_info.modelo))?l.fecho_info.modelo:''));
-  _fsDesc={versao:versaoIni,ints:[],total:d?String(d.total).replace('.',','):'',mbp:d?(d.mbp||[]).map(x=>({o:x.o,p:String(x.p).replace('.',',')})):[],garantia:!!(d&&d.garantia)};
+  _fsDesc={versao:versaoIni,ints:[],total:d?String(d.total).replace('.',','):'',mbp:d?(d.mbp||[]).map(x=>({o:x.o,p:String(x.p).replace('.',',')})):[],garantia:!!(d&&d.garantia),como:(d&&d.como)||''};
   _fsStockOv=d?!!d.stock:((l.fecho_info&&l.fecho_info.tipo_novo)==='Stock');
   const orig=document.getElementById('fs-desc-box');if(orig)orig.id='fs-desc-box-venda';
   let ov=document.getElementById('ed-ov');if(ov)ov.remove();
@@ -6005,10 +6029,17 @@ function abrirModalEntrega(id){
 
       <div id="en-frota-mostrar" style="display:${(ehServDemo(ei.tipo_entrega)&&!ei.frota_tipo&&(ehTipoEmpresaSocio(l.tipo)||l.tipo==='ENI'))?'block':'none'};margin-bottom:1rem;"><a href="#" onclick="mostrarFrotaEntrega();return false;" style="font-size:12.5px;color:#1e7a4a;font-weight:600;">+ Mostrar Frota</a> <span style="font-size:11.5px;color:#999;">(só nos casos em que é necessária)</span></div>
       <div id="en-frota-div" style="display:${((ei.tipo_entrega==='Novo'||!ei.tipo_entrega||(ehServDemo(ei.tipo_entrega)&&ei.frota_tipo))&&((ehTipoEmpresaSocio(l.tipo)||l.tipo==='ENI')))?'grid':'none'};grid-template-columns:1fr 1fr;column-gap:16px;background:#eafaf3;border-radius:10px;padding:.75rem .85rem;margin-bottom:1rem;">
+        <div id="en-frota-normal" style="display:${enDescPartic(l)?'none':'contents'};">
         ${renderFrotaSelect('en',ei.frota_tipo,'toggle5StarDiv();')}
         <div>
           <div style="display:flex;align-items:center;gap:8px;margin-bottom:8px;font-size:13px;"><input type="checkbox" id="en-frota-carregada" ${ei.frota_carregada_pasta?'checked':''} style="width:18px;height:18px;">Carregada na pasta</div>
           <div style="display:flex;align-items:center;gap:8px;margin-bottom:8px;font-size:13px;"><input type="checkbox" id="en-frota-validada" ${ei.frota_validada?'checked':''} style="width:18px;height:18px;">Validada pela secretaria comercial</div>
+        </div>
+        </div>
+        <div id="en-frota-partic" style="display:${enDescPartic(l)?'block':'none'};grid-column:1/-1;">
+          <div style="font-size:12px;color:#555;margin-bottom:6px;">Desconto com condições de Particular: não há ficha de frota. Para os colegas encontrarem a empresa quando pesquisam na pasta das frotas:</div>
+          <div style="display:flex;align-items:center;gap:8px;margin-bottom:6px;font-size:13px;"><input type="checkbox" id="en-frota-pasta-emp" ${ei.frota_pasta_empresa?'checked':''} style="width:18px;height:18px;">Pasta da empresa criada na pasta das frotas (com o contrato)</div>
+          <div style="font-size:12px;color:#777;">Pasta: NOVA PASTA FROTAS › MARIANA MAGALHÃES › ${(()=>{const n=enEmpresaPasta(l);return n?`<span class="en-cp" style="font-weight:600;color:#1a1a1a;" data-copy="${n.replace(/"/g,'&quot;')}" onclick="enCopiar(this,event)" title="Copiar">${n.replace(/</g,'&lt;')}</span>`:'<span style="color:#b5451b;">nome da empresa (preencher "Fica em nome de" ou o nome da empresa)</span>';})()}</div>
         </div>
       </div>
 
@@ -6578,6 +6609,7 @@ async function guardarEntrega(id){
     frota_tipo:tipoEntrega==='Usado'?'':lerFrotaSelect('en'),
     frota_carregada_pasta:tipoEntrega==='Usado'?false:(g('en-frota-carregada')?.checked||false),
     frota_validada:tipoEntrega==='Usado'?false:(g('en-frota-validada')?.checked||false),
+    frota_pasta_empresa:tipoEntrega==='Usado'?false:(g('en-frota-pasta-emp')?.checked||false),
     matricula_pedida:tipoEntrega==='Novo'?(g('en-mat-pedida')?.checked||false):false,
     matricula_atribuida:tipoEntrega==='Novo'?(g('en-mat-atribuida')?.checked||false):false,
     matricula:(tipoEntrega==='Usado'||ehServDemo(tipoEntrega))?(g('en-matricula-usado')?.value.trim()||''):(g('en-matricula')?.value.trim()||''),
@@ -8205,11 +8237,11 @@ function _renderFichaBase(l){
         <div class="drow"><span class="dlbl" style="padding-left:10px;color:#bbb;">Inserida na app</span><span class="dval">${formatDataHora(l.criado_app)}</span></div>
         <div class="drow"><span class="dlbl" style="padding-left:10px;color:#bbb;">Tratada</span><span class="dval">${formatDataHora(l.primeiro_contacto)}</span></div>
       </div>
-      <div class="drow"><span class="dlbl">Modelo do Pedido de Informação</span><span class="dval">${l.carro||'—'}</span></div>
+      <div class="drow"><span class="dlbl">Modelo do Pedido de Informação</span><span class="dval">${l.carro||'—'}</span></div>${obsCampoFicha(l,'carro')}
       ${(nsMatricula(l)||ehNovidadeSemana(l))?`<div class="drow"><span class="dlbl">Matrícula (Novidade da Semana)</span><span class="dval" style="${nsMatricula(l)?'':'color:#b5451b;'}">${nsMatricula(l)||'Por preencher'}</span></div>`:''}
-      ${l.modelo_interesse_real?`<div class="drow"><span class="dlbl">Modelo${modelosInteresseLista(l).length>1?'s':''} de Interesse Real</span><span class="dval">${modelosInteresseLista(l).map(x=>String(x).replace(/</g,'&lt;')).join('<br>')}</span></div>`:''}
+      ${l.modelo_interesse_real?`<div class="drow"><span class="dlbl">Modelo${modelosInteresseLista(l).length>1?'s':''} de Interesse Real</span><span class="dval">${modelosInteresseLista(l).map(x=>String(x).replace(/</g,'&lt;')).join('<br>')}</span></div>`:''}${obsCampoFicha(l,'modelo_real')}
       <div style="margin:4px 0 6px;"><button class="btn sm" onclick="abrirDescontos('${l.id}')">📊 Descontos</button></div>
-      ${cr('KOM',l.kom)}
+      ${cr('KOM',l.kom)}${obsCampoFicha(l,'kom')}
       ${l.cliente_existente&&l.cliente_existente!==false&&l.cliente_existente!=='false'?cr('Cliente exist.',l.cliente_existente===true||l.cliente_existente==='true'?'Sim':l.cliente_existente):''}
       ${cr('PP ou Financiamento',l.financiamento==='Sim'?'Financiamento':l.financiamento)}
       ${l.financiamento==='Financiamento'||l.financiamento==='Sim'||l.financiamento==='Financiamento Externo'?`
@@ -8218,20 +8250,21 @@ function _renderFichaBase(l){
         ${l.financiamento_financeira?`<div class="drow"><span class="dlbl" style="padding-left:10px;color:#bbb;">Financeira</span><span class="dval">${l.financiamento_financeira}</span></div>`:''}
       `:''}
       ${l.financiamento_obs?`<div class="drow"><span class="dlbl" style="padding-left:10px;color:#bbb;">Obs.</span><span class="dval" style="color:#666;font-weight:400;">${l.financiamento_obs}</span></div>`:''}
-      ${l.negociacao_fora?cr('Negoc. fora',l.negociacao_fora):''}
-      ${l.relacao_interna?cr('Referência',l.relacao_interna):''}
+      ${l.negociacao_fora?cr('Negoc. fora',l.negociacao_fora):''}${obsCampoFicha(l,'negociacao')}
+      ${l.relacao_interna?cr('Referência',l.relacao_interna):''}${obsCampoFicha(l,'relacao')}
       </div>
 
       <div class="dcol">
-      ${cr('Tipo',l.tipo)}
-      ${crTel(l.tel_categoria?'Telemóvel ('+l.tel_categoria+')':'Telemóvel',l.tel)}
+      ${obsCampoFicha(l,'nome')}${obsCampoFicha(l,'tipo_lead')}${obsCampoFicha(l,'opp_id')}
+      ${cr('Tipo',l.tipo)}${obsCampoFicha(l,'tipo')}
+      ${crTel(l.tel_categoria?'Telemóvel ('+l.tel_categoria+')':'Telemóvel',l.tel)}${obsCampoFicha(l,'tel')}
       ${(l.telefones_adicionais&&l.telefones_adicionais.length)?l.telefones_adicionais.map(t=>crTel(t.nota?'Tel. ('+t.nota+')':'Tel. adicional',t.tel)).join(''):''}
-      ${cr(l.email_categoria?'Email ('+l.email_categoria+')':'Email',l.email)}
+      ${cr(l.email_categoria?'Email ('+l.email_categoria+')':'Email',l.email)}${obsCampoFicha(l,'email')}
       ${(l.emails_adicionais&&l.emails_adicionais.length)?l.emails_adicionais.map(e=>cr(e.nota?'Email ('+e.nota+')':'Email adicional',e.email)).join(''):''}
-      ${l.empresa_nome?cr('Nome da empresa',l.empresa_nome):''}
-      ${l.nif?cr('NIPC',l.nif):''}
+      ${l.empresa_nome?cr('Nome da empresa',l.empresa_nome):''}${obsCampoFicha(l,'empresa_nome')}
+      ${l.nif?cr('NIPC',l.nif):''}${obsCampoFicha(l,'nif')}
       ${(ehTipoEmpresaSocio(l.tipo))&&l.frota?cr('Frota',l.frota):''}
-      ${l.cae_rent&&l.cae_rent!==false&&l.cae_rent!=='false'?cr('CAE Rent/Auto',l.cae_rent===true||l.cae_rent==='true'?'Sim':l.cae_rent):''}
+      ${l.cae_rent&&l.cae_rent!==false&&l.cae_rent!=='false'?cr('CAE Rent/Auto',l.cae_rent===true||l.cae_rent==='true'?'Sim':l.cae_rent):''}${obsCampoFicha(l,'cae')}
       ${(l.pessoas_adicionais&&l.pessoas_adicionais.length)?l.pessoas_adicionais.map(p=>cr(p.parentesco?'Pessoa adicional ('+p.parentesco+')':'Pessoa adicional',[p.nome,p.tel,p.email].filter(Boolean).join(' · '))).join(''):''}
       </div>
 
@@ -8524,7 +8557,7 @@ let _fsDesc=null;
 function fsDescNum(x){const n=parseFloat(String(x??'').replace(',','.'));return isNaN(n)?null:n;}
 function fsDescIniciar(l){
   const ints=l?modelosInteresseLista(l).filter(k=>descVersao(k)):[];
-  _fsDesc={versao:ints.length===1?ints[0]:'',ints,total:'',mbp:[],garantia:false};
+  _fsDesc={versao:ints.length===1?ints[0]:'',ints,total:'',mbp:[],garantia:false,como:''};
   renderFsDesc();
 }
 // Frota do cliente editável no desconto da venda: fica em _fsDesc.frota até gravar a venda
@@ -8580,7 +8613,7 @@ function fsAplicarFrota(l){if(l&&_fsDesc&&_fsDesc.frota!=null&&_fsDesc.frota!==(
 // Tipo de cliente desta venda: o do campo "Tipo de cliente" do formulário (vem com o da lead e pode ser mudado)
 function fsClienteAtual(l){const box=document.getElementById('fs-desc-box'),tc=document.getElementById('fs-tipo-cliente');if(box&&tc&&box.closest('#modal-sucesso'))return tc.value||'';return (l&&l.fecho_info&&l.fecho_info.tipo_cliente)||(l&&l.tipo)||'';}
 function fsDescContexto(l){
-  const t=fsClienteAtual(l)||'Particular';
+  const t=(_fsDesc&&_fsDesc.como==='Particular')?'Particular':(fsClienteAtual(l)||'Particular');
   return{cliente:t,frota:fsFrotaAtual(l),rac:!!(l&&(l.cae_rent==='Sim'||l.cae_rent===true||l.tipo_lead==='Lead SCCS (RAC)')),mbf:!!(l&&l.financiamento_financeira==='MBF'),stock:_fsStockOv!==null?_fsStockOv:document.getElementById('fs-tipo-novo')?.value==='Stock'};
 }
 function fsDescMbpTotal(){return _fsDesc.mbp.reduce((s,x)=>s+(fsDescNum(x.p)||0),0);}
@@ -8598,7 +8631,7 @@ function fsDescTexto(){
   const mbp=fsDescMbpTotal(),sccs=Math.round((tot-mbp)*100)/100;
   const partes=e.mbp.filter(x=>fsDescNum(x.p)).map(x=>descFmtPct(fsDescNum(x.p))+' '+descRotuloCurto(x.o));
   if(sccs)partes.push(descFmtPct(sccs)+' SCCS');
-  return descFmtPct(tot)+(partes.length?' ('+partes.join(' + ')+')':'');
+  return descFmtPct(tot)+(partes.length?' ('+partes.join(' + ')+')':'')+(e.como==='Particular'?' (condições de Particular)':'');
 }
 function renderFsDesc(){
   const box=document.getElementById('fs-desc-box');if(!box||!_fsDesc)return;
@@ -8626,8 +8659,14 @@ function renderFsDesc(){
   const com=sccs!==null&&sccs>=0?descComissao(sccs,stock):null;
   const txt=fsDescTexto();
   const frA=fsFrotaAtual(l),frT=frotaTipoDe(frA);
-  const frotaHTML=(l&&fsClienteAtual(l)!=='Particular'&&!box.closest('#modal-sucesso'))?`<div style="margin-bottom:8px;"><label class="flabel">Frota do cliente</label><select class="finput" style="margin:0;" onchange="fsFrotaMudar(this.value)"><option value="">— Selecionar —</option>${FROTA_TIPOS.map(t=>`<option ${t===frT?'selected':''}>${t}</option>`).join('')}</select>${_fsDesc.frota!=null&&_fsDesc.frota!==(l.frota||'')?`<div style="font-size:11.5px;color:#b5451b;margin-top:3px;">Muda a frota da lead (era: ${esc(l.frota||'sem frota')}) ao gravar.</div>`:''}</div>`:'';
-  box.innerHTML=frotaHTML+`
+  const cliBruto=l?fsClienteAtual(l):'';const ehEmp=!!cliBruto&&cliBruto!=='Particular'&&cliBruto!=='Ainda não sabe';
+  if(!ehEmp&&e.como)e.como='';
+  const cmp=(ehEmp&&!e.como&&v)?descComparaParticular(v,fsDescContexto(l)):null;
+  const comoHTML=ehEmp?`<div style="margin-bottom:8px;"><label class="flabel">Desconto como</label><select class="finput" id="fs-desc-como" style="margin:0;" onchange="_fsDesc.como=this.value;renderFsDesc();"><option value="" ${e.como?'':'selected'}>Igual ao tipo de cliente (${esc(cliBruto)})</option><option value="Particular" ${e.como==='Particular'?'selected':''}>Particular</option></select>
+    ${cmp?`<div id="fs-desc-cmp" style="font-size:12px;color:#7a4e08;background:#fff4e0;border-radius:8px;padding:5px 9px;margin-top:5px;">Como Particular: ${esc(cmp.nome)} — MBP ${descFmtPct(cmp.part)} (+${descFmtPct(cmp.dif)} do que ${esc(cliBruto)}) · <a href="#" onclick="_fsDesc.como='Particular';renderFsDesc();return false;" style="color:#7a4e08;font-weight:700;">Usar</a></div>`:''}
+    ${e.como==='Particular'?`<div id="fs-desc-partic-aviso" style="font-size:12px;color:#a3281a;background:#fdecea;border-radius:8px;padding:5px 9px;margin-top:5px;line-height:1.45;">⚠️ Fatura e financiamento em nome do particular, com cessão da posição contratual para a empresa. Na Entrega fica por tratar: criar a pasta da empresa na pasta das frotas, com o contrato.</div>`:''}</div>`:'';
+  const frotaHTML=(l&&fsClienteAtual(l)!=='Particular'&&e.como!=='Particular'&&!box.closest('#modal-sucesso'))?`<div style="margin-bottom:8px;"><label class="flabel">Frota do cliente</label><select class="finput" style="margin:0;" onchange="fsFrotaMudar(this.value)"><option value="">— Selecionar —</option>${FROTA_TIPOS.map(t=>`<option ${t===frT?'selected':''}>${t}</option>`).join('')}</select>${_fsDesc.frota!=null&&_fsDesc.frota!==(l.frota||'')?`<div style="font-size:11.5px;color:#b5451b;margin-top:3px;">Muda a frota da lead (era: ${esc(l.frota||'sem frota')}) ao gravar.</div>`:''}</div>`:'';
+  box.innerHTML=comoHTML+frotaHTML+`
     <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
       <div><label class="flabel">Modelo vendido *</label><select class="finput" style="margin:0;" onchange="_fsDesc.versao=this.value;renderFsDesc();"><option value="">— Selecionar —</option>${descLinhas().map(m=>`<optgroup label="${esc(m)}">${DESC.versoes.filter(x=>x[1]===m).map(x=>`<option ${x[0]===e.versao?'selected':''}>${esc(x[0])}</option>`).join('')}</optgroup>`).join('')}<option value="__outro" ${e.versao==='__outro'?'selected':''}>Outro (fora da lista)</option></select>
         ${e.versao==='__outro'?`<input class="finput" style="margin:6px 0 0;" list="dl-modelos-outros" value="${esc(e.outro||'')}" placeholder="Escreve o modelo" onchange="_fsDesc.outro=this.value;" oninput="_fsDesc.outro=this.value;"><datalist id="dl-modelos-outros">${modelosOutrosUsados().map(m=>`<option value="${esc(m)}"></option>`).join('')}</datalist>`:''}</div>
@@ -8673,7 +8712,7 @@ function fsDescRecolher(tipo){
   const stock=_fsStockOv!==null?_fsStockOv:document.getElementById('fs-tipo-novo')?.value==='Stock';
   const com=descComissao(sccs,stock);
   return{ok:true,dados:{versao:_fsDesc.versao==='__outro'?String(_fsDesc.outro).trim():_fsDesc.versao,total:tot,mbp:linhas.map(x=>({o:String(x.o).trim(),p:fsDescNum(x.p)})),mbp_total:mbp,sccs,
-    garantia:!!_fsDesc.garantia,stock,comissao_pct:com.total,texto:fsDescTexto(),
+    garantia:!!_fsDesc.garantia,stock,comissao_pct:com.total,texto:fsDescTexto(),como:_fsDesc.como||'',
     tabelas:[DESC.frota.nome,DESC.campanha.nome,DESC_TATICA.nome,DESC.circ129.nome],data:new Date().toISOString().slice(0,10)}};
 }
 function descontoResumoLinhas(d){
@@ -9531,6 +9570,33 @@ function adicionarTelefoneRow(prefix){
   document.getElementById((prefix||'ed')+'-telefones-list').insertAdjacentHTML('beforeend',renderTelefoneRow({}));
 }
 // Campo "+ Observação" recolhível (igual ao de Cliente existente) — reutilizado em Financiamento e Retoma
+// ─── OBSERVAÇÃO EM CADA CAMPO (Nova lead e Editar) — guardada em extras.obs_campos ───
+const OBS_CAMPOS=[['nome','nome','Nome'],['tel','tel','Telemóvel'],['email','email','Email'],['tipo_lead','tipo-lead','Tipo de lead'],['opp_id','opp','ID MBP'],['tipo','tipo','Tipo de cliente'],['empresa_nome','empresa-nome','Nome da empresa'],['nif','nif','NIF/NIPC'],['cae','cae','CAE Rent/Auto'],['carro','carro','Modelo do pedido'],['modelo_real','mi-linha','Modelo de interesse real'],['kom','kom','KOM'],['negociacao','neg','Negociação fora'],['relacao','rel','Relação/referência']];
+function obsCampos(l){const o=l&&l.extras&&l.extras.obs_campos;return(o&&typeof o==='object')?o:{};}
+function obsCamposInjetar(prefix,l){
+  const oc=obsCampos(l);
+  OBS_CAMPOS.forEach(([k,suf])=>{
+    const el=document.getElementById(prefix+'-'+suf);if(!el)return;
+    const id=prefix+'-obsc-'+k;const velho=document.getElementById(id+'-box');if(velho)velho.remove();
+    const box=document.createElement('div');box.id=id+'-box';box.className='obsc-box';box.innerHTML=obsToggleHTML(id,oc[k]||'');
+    const alvo=el.closest('.ffield')||el.parentElement;
+    // linha em fila (ex.: CAE com o seletor ao lado): a observação vai por baixo da linha, não ao lado
+    const cs=getComputedStyle(alvo);if(cs.display.includes('flex')&&!cs.flexDirection.startsWith('column'))alvo.insertAdjacentElement('afterend',box);else alvo.appendChild(box);
+  });
+}
+function obsCamposLer(prefix){
+  const o={};OBS_CAMPOS.forEach(([k])=>{const el=document.getElementById(prefix+'-obsc-'+k);const v=el?String(el.value||'').trim():'';if(v)o[k]=v;});return o;
+}
+// grava em extras.obs_campos e deixa nota de cada observação nova ou alterada
+function obsCamposGravar(l,novas,ds){
+  if(!l.extras||typeof l.extras!=='object')l.extras={};
+  const ant=obsCampos(l);const lbl=k=>(OBS_CAMPOS.find(x=>x[0]===k)||[,,k])[2];
+  const ks=new Set([...Object.keys(ant),...Object.keys(novas)]);
+  ks.forEach(k=>{if((ant[k]||'')!==(novas[k]||''))pushNota(l,{data:ds||dstamp(),texto:novas[k]?'📝 Observação em '+lbl(k)+': '+novas[k]:'📝 Observação em '+lbl(k)+' apagada'});});
+  l.extras.obs_campos=novas;
+}
+function obsCampoFicha(l,k){const v=obsCampos(l)[k];if(!v)return'';const lbl=(OBS_CAMPOS.find(x=>x[0]===k)||[,,k])[2];
+  return `<div class="drow obsc-ficha"><span class="dlbl" style="padding-left:10px;color:#bbb;">Obs. ${lbl}</span><span class="dval" style="color:#666;font-weight:400;">${String(v).replace(/&/g,'&amp;').replace(/</g,'&lt;')}</span></div>`;}
 function obsToggleHTML(id,valor){
   valor=valor||'';
   return `<div class="drow" style="cursor:pointer;" onclick="const el=document.getElementById('${id}-wrap');const ab=el.style.display!=='none';el.style.display=ab?'none':'block';this.querySelector('span').textContent=ab?'+ Observação ▾':'+ Observação ▴';">
@@ -9886,6 +9952,7 @@ function guardarEditar(){
   const existTexto=g('ed-exist-texto').value.trim();
   l.cliente_existente=existSel?(existTexto?existSel+' — '+existTexto:existSel):false;
   l.cae_rent=g('ed-cae').value;
+  obsCamposGravar(l,obsCamposLer('ed'));
   guardar(l);fecharEditar();renderFicha(l);
   // Telefone/email novo → perguntar se atualiza (ou cria) o contacto no telemóvel
   const depois=contactosDaLead(l);
@@ -10271,6 +10338,7 @@ async function criarLead(){
   nova.financiamento_obs=g('nf-fin-obs')?.value.trim()||'';
   nova.retoma_obs=g('nf-ret-obs-geral')?.value.trim()||'';
   if(tipoLead===TIPO_GESTORA_FROTA&&!gfLer('nf',nova))return;
+  {const oc=obsCamposLer('nf');if(Object.keys(oc).length){if(!nova.extras||typeof nova.extras!=='object')nova.extras={};nova.extras.obs_campos=oc;}}
   guardar(nova);fecharNova();renderAtual();
   abrirFicha(String(nova.id)); // lead nova abre logo
   pedirCriarContacto(nova);
@@ -11509,6 +11577,8 @@ function abrirPopMenu(ancora,itens){
   setTimeout(()=>document.addEventListener('click',_popFora,true),0);
 }
 function abrirMenuTopo(btn){abrirPopMenu(btn,[{txt:'Descontos',fn:()=>abrirDescontos()},{txt:'Contactos',fn:()=>abrirVerificarContactos()},{txt:'Eventos',fn:()=>abrirListaEvento()}]);}
+(function(){const _an=abrirNova;abrirNova=function(){const r=_an.apply(this,arguments);try{obsCamposInjetar('nf',null);}catch(e){}return r;};
+  const _ae=abrirEditar;abrirEditar=function(id){const r=_ae.apply(this,arguments);try{obsCamposInjetar('ed',leads.find(x=>String(x.id)===String(id)));}catch(e){}return r;};})();
 function abrirMenuNova(btn){abrirPopMenu(btn,[{txt:'Nova lead',fn:()=>abrirNova()},{txt:'Nova tarefa',fn:()=>abrirModalTarefa()}]);}
 function tarefasParaHoje(){const h=new Date();const hs=h.getFullYear()+'-'+String(h.getMonth()+1).padStart(2,'0')+'-'+String(h.getDate()).padStart(2,'0');return tarefasAtivas().filter(t=>{const d=String(t.follow_data||'').slice(0,10);return !d||d<=hs;}).length;}
 function abrirMenuMais(btn){
