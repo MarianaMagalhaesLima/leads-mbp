@@ -3328,7 +3328,7 @@ const SYNC_QUEUE_KEY='leads_sync_queue';
 // que chegue depois de uma mais recente (ex: a fila a reenviar uma cópia antiga depois de já teres fechado a lead).
 const DEV_ID=(()=>{try{let d=localStorage.getItem('dev_id');if(!d){d='d'+Date.now().toString(36)+Math.random().toString(36).slice(2,7);localStorage.setItem('dev_id',d);}return d;}catch(e){return 'd-sem-storage';}})();
 // Versão da app enviada em cada gravação: o servidor recusa gravações de versões antigas (com a falha das cópias antigas)
-const VERSAO_APP='2.4.16';
+const VERSAO_APP='2.4.17';
 // O número da versão no ecrã e no separador vem sempre daqui (antes estava escrito à mão e ficava para trás)
 (function(){const v='v'+VERSAO_APP;try{document.title='Leads MBP '+v;document.querySelectorAll('.app-version').forEach(e=>e.textContent=v+' 🔄');const b=document.getElementById('versao-btn');if(b)b.textContent='🔄 '+v;}catch(e){}})();
 function paraEnvio(lead,mud){const o={...lead,extras:{...((lead.extras&&typeof lead.extras==='object')?lead.extras:{}),_ts:lead._localTs||Date.now(),_dev:DEV_ID}};delete o._mudou;delete o._full;delete o._qver;if(mud)o._mudou=mud;o._ver=VERSAO_APP;return o;}
@@ -3706,7 +3706,7 @@ function cardHTML(l){
   const diasSemNota=diasUteisDesde(ultimaNota(l));const inativo=diasSemNota>=5;
   const temProposta=l.propostas&&l.propostas.some(p=>p.estado==='enviada'||p.estado==='em_negociacao');
   const esc=x=>String(x??'').replace(/&/g,'&amp;').replace(/</g,'&lt;');
-  const marcas=marcasClienteCard(l)+(l.negocio_quente?'<span style="font-size:11px;margin-left:5px;" title="Negócio quente">🔥</span>':'')+(fusoesDaLead(l).length?'<span style="font-size:11px;margin-left:5px;" title="Inclui lead fundida">🔀</span>':'')+(l.martelada?'<span style="opacity:.45;font-size:11px;margin-left:5px;" title="Lead #">🔨</span>':'');
+  const marcas=marcasClienteCard(l)+(l.negocio_quente?'<span style="font-size:10px;font-weight:700;color:#c0392b;border:1px solid #e8b4ad;border-radius:8px;padding:0 5px;margin-left:5px;" title="Negócio quente">Quente</span>':'')+(fusoesDaLead(l).length?'<span style="font-size:11px;margin-left:5px;" title="Inclui lead fundida">🔀</span>':'')+(l.martelada?'<span style="opacity:.45;font-size:11px;margin-left:5px;" title="Lead #">🔨</span>':'');
   const modelo=[l.carro,nsMatricula(l),l.kom].filter(Boolean).join(' · ');
   const meta=[l.tipo,temProposta?'Proposta enviada':''].filter(Boolean).join(' · ');
   const fData=parseDataSegura(l.follow_data);
@@ -8101,7 +8101,7 @@ function _renderFichaBase(l){
     ${(()=>{const rel=leadsRelacionadas(l);return rel.length?`<div onclick="abrirLeadsAnteriores('${l.id}')" style="cursor:pointer;padding:.35rem 1rem;background:#fbf6ec;border-bottom:1px solid #efe3c8;font-size:12px;color:#7a4e08;">🔁 Este cliente já teve ${rel.length>1?rel.length+' outras leads':'outra lead'} · <u>ver histórico</u></div>`:'';})()}
 
 
-    ${(l.cae_rent==='Sim'||l.cae_rent===true||l.cae_rent==='true')?`<div style="background:#c0392b;color:#fff;padding:.7rem 1rem;text-align:center;font-weight:800;font-size:13px;line-height:1.4;">⚠️⚠️⚠️ CAE RENT-A-CAR / COMÉRCIO AUTO ⚠️⚠️⚠️<br>Desconto reduzido em 3% (1% no A180d) — NÃO ESQUECER ao calcular o preço!</div>`:''}
+    ${(l.cae_rent==='Sim'||l.cae_rent===true||l.cae_rent==='true')?`<div style="background:#c0392b;color:#fff;padding:.3rem .8rem;text-align:center;font-size:12px;line-height:1.35;"><b>⚠️ CAE Rent-a-car / Comércio auto</b> · desconto reduzido em 3% (1% no A 180 d) — não esquecer ao calcular o preço</div>`:''}
 
     ${gestoraFrotaFichaHTML(l)}
     ${avisosTipoClienteHTML(l)}
@@ -11725,7 +11725,7 @@ function fichaChipsHTML(l){
   if(l.lista_negra)c.push(ch('🚫 Lista negra','#000'));
   if(leadComplicado(l))c.push(ch('⚠️ Complicado','#a04a00'));
   if(propPendente(l))c.push(ch('📄 Proposta pendente','#a3341f'));
-  if(l.negocio_quente)c.push(ch('🔥 Negócio quente','#c0392b'));
+  if(l.negocio_quente)c.push(ch('Negócio quente','#c0392b'));
   if(evDaLead(l))c.push(ch('⭐ Evento','#7a4e08'));
   if(langLead(l)==='en')c.push(ch('EN','#185FA5'));
   if(alarmesLista(l).some(a=>!a.resolvido))c.push(ch('🚨 Alarme','#c0392b'));
