@@ -3328,7 +3328,7 @@ const SYNC_QUEUE_KEY='leads_sync_queue';
 // que chegue depois de uma mais recente (ex: a fila a reenviar uma cópia antiga depois de já teres fechado a lead).
 const DEV_ID=(()=>{try{let d=localStorage.getItem('dev_id');if(!d){d='d'+Date.now().toString(36)+Math.random().toString(36).slice(2,7);localStorage.setItem('dev_id',d);}return d;}catch(e){return 'd-sem-storage';}})();
 // Versão da app enviada em cada gravação: o servidor recusa gravações de versões antigas (com a falha das cópias antigas)
-const VERSAO_APP='2.4.17';
+const VERSAO_APP='2.4.18';
 // O número da versão no ecrã e no separador vem sempre daqui (antes estava escrito à mão e ficava para trás)
 (function(){const v='v'+VERSAO_APP;try{document.title='Leads MBP '+v;document.querySelectorAll('.app-version').forEach(e=>e.textContent=v+' 🔄');const b=document.getElementById('versao-btn');if(b)b.textContent='🔄 '+v;}catch(e){}})();
 function paraEnvio(lead,mud){const o={...lead,extras:{...((lead.extras&&typeof lead.extras==='object')?lead.extras:{}),_ts:lead._localTs||Date.now(),_dev:DEV_ID}};delete o._mudou;delete o._full;delete o._qver;if(mud)o._mudou=mud;o._ver=VERSAO_APP;return o;}
@@ -5277,6 +5277,8 @@ function avisosEntrega(l){
   const tipo=ei.tipo_entrega||(l.fecho_info&&l.fecho_info.tipo)||'';
   const empresa=ehTipoEmpresaSocio(l.tipo);
   if(ei.preparacao_pronta&&!ei.data)out.push('Preparação pronta: agendar a entrega');
+  {const t=new Date(),hoje=t.getFullYear()+'-'+String(t.getMonth()+1).padStart(2,'0')+'-'+String(t.getDate()).padStart(2,'0');
+   if(!l.martelada&&ei.data&&String(ei.data).slice(0,10)<=hoje)waFaltam(l,ei).forEach(t=>out.push(t));}
   if(!ei.financiamento_modo||ei.financiamento_modo==='Indeciso')out.push('PP ou financiamento por definir');
   else if((ei.financiamento_modo==='Financiamento'||ei.financiamento_modo==='Financiamento Externo')&&!ei.financiamento_aprovado_chk)out.push('Financiamento ainda não aprovado');
   if(tipo!=='Usado'){
@@ -5606,7 +5608,7 @@ function enChecksPorTratar(av,f,secDe){
     const k=sec.dataset.k;
     const ref=av.filter(t=>secDe(t)===k).join(' | ')+' | '+f.map(x=>x.lbl).join(' | ');
     sec.querySelectorAll('.en-sec-b input[type=checkbox]').forEach(cb=>{
-      if(EN_SEC_OPCIONAIS.includes(cb.id)||cb.classList.contains('en-aniv-ni')||cb.checked||!enVisNoBloco(cb,sec))return;
+      if(EN_SEC_OPCIONAIS.includes(cb.id)||(cb.classList.contains('en-aniv-ni')||cb.classList.contains('en-wa-na'))||cb.checked||!enVisNoBloco(cb,sec))return;
       const lbl=enLblCampo(cb);if(!lbl||enJaCoberto(lbl,ref))return;
       out.push({el:cb,lbl,k});
     });
@@ -6265,6 +6267,37 @@ function abrirModalEntrega(id){
 // ─── ENTREGA organizada em blocos, pela ordem em que as coisas se tratam ─────
 // Os campos são os mesmos (mesmos ids): só mudam de sítio. Um bloco completo fecha-se numa linha com ✅.
 // ─── ENTREGA: bloco "🎂 Aniversários" (cliente e pessoas da lead; "Não indicou" conta como tratado) ───
+// ─── WHATSAPP (lista de transmissão): no dia da entrega, cada pessoa da venda tem de ficar na lista e avisada para gravar o contacto ──
+function waPessoas(l){
+  const r=[{k:'c',nome:nomeFalar(l)||l.nome||'Cliente',sub:'',tel:l.tel||''}];
+  listaSegura(l.pessoas_adicionais).forEach(p=>{const t=telNorm(p.tel||'');if(String(p.nome||'').trim()&&t&&!r.some(x=>x.k==='p:'+t))r.push({k:'p:'+t,nome:p.nome,sub:p.parentesco||'',tel:p.tel});});
+  return r;
+}
+function waFaltam(l,ei){
+  const w=(ei&&ei.whatsapp)||{},out=[];
+  waPessoas(l).forEach(p=>{const s=w[p.k]||{};if(s.na)return;
+    if(!s.lista)out.push('WhatsApp: adicionar '+p.nome+' à lista de transmissão');
+    if(!s.gravar)out.push('WhatsApp: avisar '+p.nome+' para gravar o meu contacto');});
+  return out;
+}
+function enWaBoxHTML(l){
+  const esc=x=>String(x||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/"/g,'&quot;');
+  const w=((l.entrega_info||{}).whatsapp)||{};
+  return waPessoas(l).map((p,i)=>{const s=w[p.k]||{};
+    EN_LBL_FIXO['en-wa-lista-'+i]='WhatsApp: adicionar '+p.nome+' à lista de transmissão';
+    EN_LBL_FIXO['en-wa-gravar-'+i]='WhatsApp: avisar '+p.nome+' para gravar o meu contacto';
+    return `<div class="en-wa-row" data-k="${esc(p.k)}" data-nome="${esc(p.nome)}" style="margin-bottom:6px;">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:4px;"><span style="font-size:13px;font-weight:600;">${esc(p.nome)}${p.sub?' <span style="color:#888;font-weight:400;">('+esc(p.sub)+')</span>':''}</span><label style="display:flex;align-items:center;gap:4px;font-size:12px;cursor:pointer;white-space:nowrap;color:#888;"><input type="checkbox" class="en-wa-na" ${s.na?'checked':''} style="width:15px;height:15px;" onchange="this.closest('.en-wa-row').querySelector('.en-wa-cbs').style.display=this.checked?'none':'block';">Não se aplica</label></div>
+      <div class="en-wa-cbs" style="display:${s.na?'none':'block'};">
+        <div style="display:flex;align-items:center;gap:8px;margin-bottom:6px;font-size:13px;"><input type="checkbox" id="en-wa-lista-${i}" class="en-wa-lista" ${s.lista?'checked':''} style="width:18px;height:18px;">Adicionado à lista de transmissão</div>
+        <div style="display:flex;align-items:center;gap:8px;margin-bottom:6px;font-size:13px;"><input type="checkbox" id="en-wa-gravar-${i}" class="en-wa-gravar" ${s.gravar?'checked':''} style="width:18px;height:18px;">Avisado para gravar o meu contacto</div>
+      </div></div>`;}).join('');
+}
+function enWaRecolher(){
+  const o={};
+  document.querySelectorAll('#entrega-form .en-wa-row').forEach(r=>{o[r.dataset.k]={nome:r.dataset.nome,lista:!!r.querySelector('.en-wa-lista')?.checked,gravar:!!r.querySelector('.en-wa-gravar')?.checked,na:!!r.querySelector('.en-wa-na')?.checked};});
+  return o;
+}
 function enAnivBoxHTML(l){
   const esc=x=>String(x||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/"/g,'&quot;');
   const ni=listaSegura(((l.entrega_info||{}).aniv_nao_indicou));
@@ -6344,7 +6377,7 @@ function enOrganizar(l){
     pag:[g('en-row-resumo-contas'),g('en-row-pag-avisado'),borda('en-pag-viatura')],
     antes:[g('en-row-retoma-mantem'),g('en-row-retoma-terceiro-ok'),g('en-retoma-fatura-div')],
     aniv:[(()=>{const d=document.createElement('div');d.id='en-aniv-box';d.innerHTML=enAnivBoxHTML(l);return d;})()],
-    dia:[borda('en-seguro-cert-provisorio'),g('en-row-doc-bc'),g('en-row-auto-original'),g('en-5star-div'),subRetoma?Object.assign(sub('Retoma'),{id:'en-dia-retoma-tit'}):null,subRetoma]
+    dia:[Object.assign(sub('WhatsApp'),{id:'en-dia-wa-tit'}),(()=>{const d=document.createElement('div');d.id='en-wa-box';d.style.cssText='border-bottom:1px solid #e5e2db;margin-bottom:8px;padding-bottom:2px;';d.innerHTML=enWaBoxHTML(l);return d;})(),borda('en-seguro-cert-provisorio'),g('en-row-doc-bc'),g('en-row-auto-original'),g('en-5star-div'),subRetoma?Object.assign(sub('Retoma'),{id:'en-dia-retoma-tit'}):null,subRetoma]
   };
   // linha de topo: gestora da entrega, gestora do cliente, especialista e o botão do agendamento
   const topo=document.createElement('div');topo.className='entrega-full en-topo-campos';
@@ -6484,7 +6517,7 @@ const EN_SEC_OPCIONAIS=['en-5star-martelado','en-garantia','en-retoma-fatura-na'
 function enSecPendentes(sec){
   let n=0;const faltam=(window._enFaltam||[]);
   faltam.forEach(x=>{const el=x.el||document.getElementById(x.id);if(el&&sec.contains(el))n++;});
-  sec.querySelectorAll('.en-sec-b input[type=checkbox]').forEach(cb=>{if(EN_SEC_OPCIONAIS.includes(cb.id)||cb.classList.contains('en-aniv-ni')||!enVisNoBloco(cb,sec))return;if(!cb.checked)n++;});
+  sec.querySelectorAll('.en-sec-b input[type=checkbox]').forEach(cb=>{if(EN_SEC_OPCIONAIS.includes(cb.id)||(cb.classList.contains('en-aniv-ni')||cb.classList.contains('en-wa-na'))||!enVisNoBloco(cb,sec))return;if(!cb.checked)n++;});
   n+=enAnivPendentes(sec).length;
   const si=document.getElementById('en-sinal');if(si&&sec.contains(si)&&!si.checked&&!document.getElementById('en-sem-sinal')?.checked)n++;
   const grupos={};sec.querySelectorAll('.en-sec-b input[type=radio]').forEach(r=>{if(r.name==='en-retoma-fatura'||r.name==='en-pag-iuc-estado')return;if(enVisNoBloco(r,sec))(grupos[r.name]=grupos[r.name]||[]).push(r);});
@@ -6655,6 +6688,7 @@ async function guardarEntrega(id){
     tarefa_id:ei.tarefa_id||''
   };
   if(ei.ics_uid)novoEi.ics_uid=ei.ics_uid;
+  if(document.querySelector('#entrega-form .en-wa-row'))novoEi.whatsapp=enWaRecolher();
   if(document.querySelector('#entrega-form .en-aniv-row')){const an=enAnivRecolher();novoEi.aniv_nao_indicou=an.ni;anivGravarLista(l,an.lista).forEach(t=>pushNota(l,{data:dstamp(),texto:t}));}
   novasPrev.notas.forEach(t=>pushNota(l,{data:dstamp(),texto:t}));
   l.entrega_info=novoEi;
@@ -7263,9 +7297,14 @@ function entregueSemComissao(l,seguir){
 }
 function marcarEntregue(id,semComissaoOk){
   const l=leads.find(x=>String(x.id)===String(id));if(!l)return;
+  // WhatsApp: cada pessoa da venda na lista de transmissão e avisada para gravar o contacto (ou "Não se aplica")
+  const waForm=document.querySelector('#entrega-form .en-wa-row')?enWaRecolher():null;
+  if(!l.martelada){const f=waFaltam(l,waForm?{whatsapp:waForm}:(l.entrega_info||{}));
+    if(f.length){alert('Ainda não podes marcar como entregue. Falta no WhatsApp:\n\n• '+f.map(x=>x.replace(/^WhatsApp: /,'')).join('\n• ')+'\n\nMarca no bloco "Dia da entrega" (ou "Não se aplica").');return;}}
   if(!semComissaoOk&&entregueSemComissao(l))return;
   if(!confirm('Tens a certeza que queres marcar esta entrega como concluída?'))return;
   if(!l.entrega_info)l.entrega_info={};
+  if(waForm)l.entrega_info.whatsapp=waForm;
   l.entrega_info.entregue=true;
   l.entrega_info.entregue_data=new Date().toISOString();
   guardar(l);fecharModalEntrega();renderAtual();
