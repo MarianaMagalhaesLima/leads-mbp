@@ -1172,9 +1172,15 @@ function gfLer(prefix,l){
   if(!l.empresa_nome)l.empresa_nome=l.nome;
   return true;
 }
+// Quem recomendou (Recomendação Cliente / Amigo/Familiar): o nome escrito na criação, ou o "Recomendado por X" da relação
+function recomendadoPor(l){
+  const x=l&&l.extras&&l.extras.recomendado_por;if(x&&String(x).trim())return String(x).trim();
+  const m=String((l&&l.relacao_interna)||'').match(/^\s*Recomendad[oa] por\s+(.+?)\s*$/i);return m?m[1]:'';
+}
 function nomeContactoApp(l){
   const t=String(l.tipo_lead||'').trim();const m=t.match(/^Passada por Colega\s*\((.+)\)$/);const mo=t.match(/^Outros\s*\((.+)\)$/);
-  const tipo=m?'(Passada por '+m[1].trim()+')':mo?mo[1].trim():(t||'Lead');
+  const rec=/^Recomendação (Cliente|Amigo\/Familiar)$/.test(t)?recomendadoPor(l):'';
+  const tipo=m?'(Passada por '+m[1].trim()+')':mo?mo[1].trim():rec?t+' ('+rec+')':(t||'Lead');
   const c=String(l.criado||'').slice(0,10);
   const dd=/^\d{4}-\d{2}-\d{2}$/.test(c)?c.slice(8,10)+c.slice(5,7)+c.slice(0,4):(()=>{const d=new Date();return String(d.getDate()).padStart(2,'0')+String(d.getMonth()+1).padStart(2,'0')+d.getFullYear();})();
   if(ehGestoraFrota(l)&&intermediario(l).nome)return [intermediario(l).nome,intermediario(l).locadora,dd,'PCS'].filter(Boolean).join(' ');
@@ -2110,12 +2116,24 @@ Para a eventualidade de surgir alguma alteração, pedia-lhe que entrasse em con
 Muito obrigada.`};
 
 // ─── MENSAGENS DE AGENDAMENTO (Confirmação/Lembrete — TD/Reunião — PT/EN) ─────
+// Data nos lembretes ("Amanhã, 17/12/2026") e nas confirmações ("Quinta-feira, 17/12/2026")
+function dataAgendTexto(iso,acao,isPT){
+  if(!iso||iso.length<10)return'___';
+  const [y,m,d]=iso.slice(0,10).split('-').map(Number);const dt=new Date(y,m-1,d);
+  const num=String(d).padStart(2,'0')+'/'+String(m).padStart(2,'0')+'/'+y;
+  const h=new Date();const hoje=new Date(h.getFullYear(),h.getMonth(),h.getDate());
+  const dif=Math.round((dt-hoje)/86400000);
+  if(acao!=='confirmar'){if(dif===1)return(isPT?'Amanhã, ':'Tomorrow, ')+num;if(dif===0)return(isPT?'Hoje, ':'Today, ')+num;}
+  const PT=['Domingo','Segunda-feira','Terça-feira','Quarta-feira','Quinta-feira','Sexta-feira','Sábado'];
+  const EN=['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
+  return(isPT?PT:EN)[dt.getDay()]+', '+num;
+}
 function gerarMsgAgendamento(agendType, acao, saudacao, lang, l){
   const isPT = lang==='pt';
   let data='___',hora='___',localTexto='___',morada='',modeloLine='';
   if(agendType==='td'){
     const dt=l.td_agendado||'';
-    data=dt.length>=10?dt.slice(8,10)+'/'+dt.slice(5,7)+'/'+dt.slice(0,4):'___';
+    data=dataAgendTexto(dt,acao,isPT);
     hora=dt.length>=16?dt.slice(11,16):'___';
     const stand=(l.td_stand||'').toUpperCase();
     if(stand.includes('MAIA')){localTexto='Sociedade Comercial C. Santos Maia';morada='Rua da Estrada, 95, Maia';}
@@ -2126,7 +2144,7 @@ function gerarMsgAgendamento(agendType, acao, saudacao, lang, l){
   } else if(agendType==='entrega'){
     const ei=l.entrega_info||{};
     const dt=ei.data||'';
-    data=dt.length>=10?dt.slice(8,10)+'/'+dt.slice(5,7)+'/'+dt.slice(0,4):'___';
+    data=dataAgendTexto(dt,acao,isPT);
     hora=ei.hora||'___';
     const loc=(ei.local||'').toUpperCase();
     if(loc.includes('MAIA')){localTexto='Sociedade Comercial C. Santos Maia';morada='Rua da Estrada, 95, Maia';}
@@ -2137,7 +2155,7 @@ function gerarMsgAgendamento(agendType, acao, saudacao, lang, l){
   } else {
     const A=reuniaoMsgAlvo(l);
     const dt=A.data||'';
-    data=dt.length>=10?dt.slice(8,10)+'/'+dt.slice(5,7)+'/'+dt.slice(0,4):'___';
+    data=dataAgendTexto(dt,acao,isPT);
     hora=dt.length>=16?dt.slice(11,16):'___';
     const loc=(A.local||'').toUpperCase();
     if(loc.includes('MAIA')){localTexto='Sociedade Comercial C. Santos Maia';morada='Rua da Estrada, 95, Maia';}
@@ -2153,7 +2171,7 @@ function gerarMsgAgendamento(agendType, acao, saudacao, lang, l){
     if(modeloLine)linhas.push(modeloLine);
     const ret=(agendType==='entrega'&&entregaEmEmpresa(l)?'\n\nPara a entrega, peço-lhe que traga o carimbo da empresa.':'')+(agendType==='entrega'&&(l.entrega_info||{}).retoma_entrega==='Sim'?'\n\n'+retomaListaTrazer(l.entrega_info,true):'');
     return {subject:(agendType==='td'?'Test Drive':agendType==='entrega'?'Entrega':'Reunião')+' Mercedes-Benz | Sociedade Comercial C. Santos',
-      body:saud+',\n\nVenho por este meio '+verbo+' o seu agendamento:\n\n'+linhas.join('\n')+ret+(agendType==='entrega'&&acao!=='confirmar'?'':'\n\nPara a eventualidade de surgir alguma alteração, pedia-lhe que entrasse em contacto comigo com a devida antecedência.\nMuito obrigada.')+'\n\nAté breve,\nMariana Magalhães — Sociedade Comercial C. Santos - Mercedes-Benz'};
+      body:saud+',\n\nVenho por este meio '+verbo+' o seu agendamento:\n\n'+linhas.join('\n')+ret+(acao==='confirmar'?'\n\nPara a eventualidade de surgir alguma alteração, pedia-lhe que entrasse em contacto comigo com a devida antecedência.\nMuito obrigada.':(agendType==='entrega'?'':'\n\nMuito obrigada.'))+'\n\nAté breve,\nMariana Magalhães — Sociedade Comercial C. Santos - Mercedes-Benz'};
   } else {
     const abertura=acao==='confirmar'?'I am pleased to confirm your appointment. Please find the details below:':'I would like to remind you of your upcoming appointment. Please find the details below:';
     const linhas=['Appointment type: '+tipoLabel,'Date: '+data,'Time: '+hora,'Location: '+localTexto];
@@ -2161,7 +2179,7 @@ function gerarMsgAgendamento(agendType, acao, saudacao, lang, l){
     if(modeloLine)linhas.push(modeloLine);
     const ret=(agendType==='entrega'&&entregaEmEmpresa(l)?'\n\nFor the delivery, please bring the company stamp.':'')+(agendType==='entrega'&&(l.entrega_info||{}).retoma_entrega==='Sim'?'\n\n'+retomaListaTrazer(l.entrega_info,false):'');
     return {subject:(agendType==='td'?'Test Drive':agendType==='entrega'?'Delivery':'Meeting')+' Mercedes-Benz | Sociedade Comercial C. Santos',
-      body:saud+',\n\n'+abertura+'\n\n'+linhas.join('\n')+ret+(agendType==='entrega'&&acao!=='confirmar'?'':'\n\nIf you are unable to attend or need to reschedule, please let me know in advance.\nThank you very much.')+'\n\nKind regards,\nMariana Magalhães — Sociedade Comercial C. Santos - Mercedes-Benz'};
+      body:saud+',\n\n'+abertura+'\n\n'+linhas.join('\n')+ret+(acao==='confirmar'?'\n\nIf you are unable to attend or need to reschedule, please let me know in advance.\nThank you very much.':(agendType==='entrega'?'':'\n\nThank you very much.'))+'\n\nKind regards,\nMariana Magalhães — Sociedade Comercial C. Santos - Mercedes-Benz'};
   }
 }
 function labelAgendType(agendType,lang){return agendType==='td'?(lang==='pt'?'🚗 Test Drive':'🚗 Test Drive'):agendType==='entrega'?(lang==='pt'?'🎁 Entrega':'🎁 Delivery'):(lang==='pt'?'📅 Reunião':'📅 Meeting');}
@@ -2233,7 +2251,7 @@ function preencherConfTD(tmpl){
   const l=fichaId?leads.find(x=>String(x.id)===fichaId):null;
   if(!l)return tmpl;
   const dt=l.td_agendado||'';
-  const data=dt.length>=10?dt.slice(8,10)+'/'+dt.slice(5,7)+'/'+dt.slice(0,4):'';
+  const data=dt.length>=10?dataAgendTexto(dt,'confirmar',true):'';
   const hora=dt.length>=16?dt.slice(11,16):'';
   return {...tmpl,body:tmpl.body.replace('{DATA}',data||'___').replace('{HORA}',hora||'___').replace('{MODELO}',l.carro||'___'),subject:tmpl.subject};
 }
@@ -3294,7 +3312,7 @@ const SYNC_QUEUE_KEY='leads_sync_queue';
 // que chegue depois de uma mais recente (ex: a fila a reenviar uma cópia antiga depois de já teres fechado a lead).
 const DEV_ID=(()=>{try{let d=localStorage.getItem('dev_id');if(!d){d='d'+Date.now().toString(36)+Math.random().toString(36).slice(2,7);localStorage.setItem('dev_id',d);}return d;}catch(e){return 'd-sem-storage';}})();
 // Versão da app enviada em cada gravação: o servidor recusa gravações de versões antigas (com a falha das cópias antigas)
-const VERSAO_APP='2.4.10';
+const VERSAO_APP='2.4.14';
 // O número da versão no ecrã e no separador vem sempre daqui (antes estava escrito à mão e ficava para trás)
 (function(){const v='v'+VERSAO_APP;try{document.title='Leads MBP '+v;document.querySelectorAll('.app-version').forEach(e=>e.textContent=v+' 🔄');const b=document.getElementById('versao-btn');if(b)b.textContent='🔄 '+v;}catch(e){}})();
 function paraEnvio(lead,mud){const o={...lead,extras:{...((lead.extras&&typeof lead.extras==='object')?lead.extras:{}),_ts:lead._localTs||Date.now(),_dev:DEV_ID}};delete o._mudou;delete o._full;delete o._qver;if(mud)o._mudou=mud;o._ver=VERSAO_APP;return o;}
@@ -6733,7 +6751,7 @@ function peGravarAniv(id,k,data){
 function abrirPosEntrega(id){
   const l=leads.find(x=>String(x.id)===String(id));if(!l)return;
   let ov=document.getElementById('pe-ov');if(ov)ov.remove();
-  ov=document.createElement('div');ov.id='pe-ov';ov.className='sr-ov';
+  _pvSel['pe-fu']=null;ov=document.createElement('div');ov.id='pe-ov';ov.className='sr-ov';
   const esc=x=>String(x||'').replace(/"/g,'&quot;').replace(/</g,'&lt;');
   const ref=refContacto(l);const ccs=nomeContactoCCS(l);const jaCCS=/ CCS(\s|\)|$)/.test(String(nomeContactoGuardado(l)||''));
   ov.innerHTML=`<div class="sr-box" style="max-width:440px;">
@@ -6865,7 +6883,46 @@ async function mudarContactoCCS(id,manual){
 const PV_PRAZOS=[['Amanhã','d1'],['2 dias','d2'],['1 semana','d7'],['1 mês','m1'],['6 meses','m6'],['1 ano','m12']];
 function pvDataPrazo(pr){const x=new Date();x.setHours(12,0,0,0);const n=Number(String(pr).slice(1));if(String(pr)[0]==='m'){const dia=x.getDate();x.setDate(1);x.setMonth(x.getMonth()+n);x.setDate(Math.min(dia,new Date(x.getFullYear(),x.getMonth()+1,0).getDate()));}else x.setDate(x.getDate()+n);
   while(!ehDiaUtil(x))x.setDate(x.getDate()+1);return x.getFullYear()+'-'+String(x.getMonth()+1).padStart(2,'0')+'-'+String(x.getDate()).padStart(2,'0');}
-function pvChipsHTML(acao,acaoData){return PV_PRAZOS.map(([t,pr])=>`<button class="btn sm" style="border-color:#2e7d32;color:#276b2f;" onclick="${acao.replace('%P%',"'"+pr+"'")}">${t}</button>`).join('')+`<input type="date" class="sr-in" style="padding:4px 6px;font-size:12px;" title="Outra data" onchange="${acaoData}">`;}
+// Data em que o carro foi entregue (a data efetiva; senão a data marcada da entrega)
+function pvDataEntrega(l){const ei=entregaEfetiva(l)||{},e2=(l&&l.entrega_info)||{};return String(ei.entregue_data||e2.entregue_data||ei.data||e2.data||'').slice(0,10);}
+function pvDataAnos(l,n){const b=pvDataEntrega(l);if(!/^\d{4}-\d{2}-\d{2}$/.test(b))return'';const [y,m,d]=b.split('-').map(Number);
+  const x=new Date(y+n,m-1,Math.min(d,new Date(y+n,m,0).getDate()),12);while(!ehDiaUtil(x))x.setDate(x.getDate()+1);
+  return x.getFullYear()+'-'+String(x.getMonth()+1).padStart(2,'0')+'-'+String(x.getDate()).padStart(2,'0');}
+function pvMotivo(l,prazo){const novo=String(((entregaEfetiva(l)||{}).tipo_entrega)||((l.fecho_info||{}).tipo)||'')==='Novo';
+  if(!novo)return'';return prazo==='y2'?'fim da garantia':prazo==='y4'?'1.ª inspeção':'';}
+function pvChipsHTML(acao,acaoData){return PV_PRAZOS.map(([t,pr])=>`<button class="btn sm pv-chip" data-pr="${pr}" style="border-color:#2e7d32;color:#276b2f;" onclick="${acao.replace('%P%',"'"+pr+"'")}">${t}</button>`).join('')+`<input type="date" class="sr-in pv-data" style="padding:4px 6px;font-size:12px;" title="Outra data" onchange="${acaoData}">`;}
+// Escolha única do prazo pós-venda numa janela: o botão escolhido fica verde; outro botão muda a data do MESMO follow-up;
+// tocar outra vez no escolhido desmarca (apaga esse follow-up). Grava logo e deixa nota de cada mudança.
+const _pvSel={};
+function pvEscolher(cont,id,prazo,dataEsc,okId,txtNovo){
+  const l=leads.find(x=>String(x.id)===String(id));if(!l)return null;
+  const data=dataEsc||(String(prazo||'')[0]==='y'?pvDataAnos(l,Number(String(prazo).slice(1))):pvDataPrazo(prazo));
+  if(!data)return null;
+  const motivo=prazo?pvMotivo(l,prazo):'';
+  const sel=_pvSel[cont];let f=sel?pvLista(l).find(x=>x.id===sel.fid&&!x.feito):null;
+  if(f&&prazo&&sel.pr===prazo){
+    l.extras.posvenda=pvLista(l).filter(x=>x.id!==f.id);
+    pushNota(l,{data:dstamp(),texto:'📅 Follow-up pós-venda de '+fmtDiaPt(f.data)+' anulado'});
+    _pvSel[cont]=null;f=null;
+  }else if(f){
+    if(f.data!==data){const ant=f.data;f.data=data;pushNota(l,{data:dstamp(),texto:'📅 Follow-up pós-venda mudado de '+fmtDiaPt(ant)+' para '+fmtDiaPt(data)+(motivo?' ('+motivo+')':'')});}
+    if(motivo)f.motivo=motivo;else delete f.motivo;
+    _pvSel[cont]={fid:f.id,pr:prazo||''};
+  }else{
+    const jaHa=pvLista(l).find(x=>!x.feito&&x.data===data);
+    if(jaHa)f=jaHa;else{pvAdicionar(l,data);f=pvLista(l)[pvLista(l).length-1];pushNota(l,{data:dstamp(),texto:txtNovo+fmtDiaPt(data)+(motivo?' ('+motivo+')':'')});}
+    if(motivo)f.motivo=motivo;
+    _pvSel[cont]={fid:f.id,pr:prazo||''};
+  }
+  guardar(l);renderAtual();try{pvAtualizarAviso();}catch(e){}
+  const box=document.getElementById(cont);
+  if(box){box.querySelectorAll('.pv-chip').forEach(b=>{const on=!!f&&!!prazo&&b.dataset.pr===prazo;b.style.background=on?'#2e7d32':'';b.style.color=on?'#fff':'#276b2f';});
+    const di=box.querySelector('.pv-data');if(di&&prazo)di.value='';}
+  const ok=document.getElementById(okId);
+  if(ok){const outros=pvLista(l).filter(x=>!x.feito&&(!f||x.id!==f.id)).map(x=>fmtDiaPt(x.data));
+    ok.innerHTML=(f?'✓ Agendado para <b>'+dataAgendTexto(f.data,'confirmar',true)+'</b>'+(f.motivo?' · '+f.motivo:''):'<span style="color:#888;">Sem data escolhida.</span>')+(outros.length?' <span style="color:#888;">· também agendado: '+outros.join(', ')+'</span>':'');}
+  return f;
+}
 // Janela "Entrega concluída": 1) agendar o contacto pós-entrega, ou 2) já o fiz → registar e agendar logo o próximo
 function peFuModo(id,modo){
   const esc=document.getElementById('pe-fu-escolha'),area=document.getElementById('pe-fu-area'),tit=document.getElementById('pe-fu-tit');
@@ -6882,15 +6939,7 @@ function pvJaFeito(id){
   const ok=document.getElementById('pe-fu-ok');if(ok)ok.innerHTML='';
 }
 function criarFuPosVenda(id,prazo,dataEscolhida){
-  const l=leads.find(x=>String(x.id)===String(id));if(!l)return;
-  let data=dataEscolhida||'';
-  if(!data)data=pvDataPrazo(prazo);
-  if(pvLista(l).some(f=>!f.feito&&f.data===data)){const b=document.getElementById('pe-fu-ok');if(b)b.textContent='Já existe um follow-up para '+fmtDiaPt(data);return;}
-  pvAdicionar(l,data);
-  pushNota(l,{data:dstamp(),texto:'📅 Follow-up pós-venda agendado para '+fmtDiaPt(data)});
-  guardar(l);renderAtual();
-  const ok=document.getElementById('pe-fu-ok');
-  if(ok)ok.innerHTML='✓ Agendado: '+pvLista(l).filter(f=>!f.feito).map(f=>fmtDiaPt(f.data)).join(', ')+' <span style="color:#888;">(podes juntar mais)</span>';
+  pvEscolher('pe-fu',id,prazo,dataEscolhida,'pe-fu-ok','📅 Follow-up pós-venda agendado para ');
 }
 
 // ─── ANIVERSÁRIOS dos clientes (vários por lead: cliente, cônjuge, sócio…) ─────
@@ -7016,24 +7065,28 @@ function pvFeito(lid,fid){
 // Depois de um follow-up pós-venda feito, agenda-se sempre o seguinte (a nossa "Sistemática")
 function pvPedirProximo(id){
   const l=leads.find(x=>String(x.id)===String(id));if(!l||pvLista(l).some(f=>!f.feito))return;
-  document.getElementById('pvp-ov')?.remove();
+  document.getElementById('pvp-ov')?.remove();_pvSel['pvp-fu']=null;
   const ov=document.createElement('div');ov.id='pvp-ov';ov.className='sr-ov';ov.style.zIndex='10001';
   const sid=String(l.id).replace(/'/g,'');
   ov.innerHTML=`<div class="sr-box" style="max-width:420px;">
     <div style="font-size:15px;font-weight:700;">📅 Próximo contacto com ${String(l.nome||'').replace(/</g,'&lt;')}</div>
-    <div style="font-size:12px;color:#777;margin-top:3px;">Fica agendado o próximo follow-up pós-venda.</div>
-    <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:10px;">${pvChipsHTML(`pvAgendarProximo('${sid}',%P%)`,`if(this.value)pvAgendarProximo('${sid}',null,this.value)`)}</div>
+    <div style="font-size:12px;color:#777;margin-top:3px;">Entregue a ${fmtDiaPt(pvDataEntrega(l))||'—'}. Fica agendado o próximo follow-up pós-venda.</div>
+    <div id="pvp-fu">
+      <div style="font-size:11px;font-weight:700;color:#888;letter-spacing:.04em;margin:10px 0 4px;">DEPOIS DA ENTREGA</div>
+      <div style="display:flex;gap:6px;flex-wrap:wrap;">${[1,2,3,4,5].map(n=>{const d=pvDataAnos(l,n),pass=!d||d<=evIsoHoje(),mot=pvMotivo(l,'y'+n);
+        return `<button class="btn sm pv-chip" data-pr="y${n}" ${pass?'disabled':''} style="border-color:#2e7d32;color:#276b2f;${pass?'opacity:.4;':''}" onclick="pvAgendarProximo('${sid}','y${n}')">${n} ano${n>1?'s':''}${d?' · '+fmtDiaPt(d):''}${mot?' · '+mot:''}</button>`;}).join('')}</div>
+      <div style="font-size:11px;font-weight:700;color:#888;letter-spacing:.04em;margin:10px 0 4px;">A PARTIR DE HOJE</div>
+      <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">${[['1 semana','d7'],['1 mês','m1'],['6 meses','m6']].map(([t,pr])=>`<button class="btn sm pv-chip" data-pr="${pr}" style="border-color:#2e7d32;color:#276b2f;" onclick="pvAgendarProximo('${sid}','${pr}')">${t}</button>`).join('')}
+        <span style="font-size:12px;color:#777;">Outro:</span><input type="date" class="sr-in pv-data" style="padding:4px 6px;font-size:12px;" title="Outra data" onchange="if(this.value)pvAgendarProximo('${sid}',null,this.value)"></div>
+    </div>
+    <div id="pvp-ok" style="font-size:12.5px;color:#1e7a4a;margin-top:6px;min-height:15px;"></div>
+    <button class="btn full" style="margin-top:10px;" onclick="document.getElementById('pvp-ov').remove();">Fechar</button>
     <div style="text-align:right;margin-top:12px;"><a href="#" style="font-size:12px;color:#999;" onclick="if(confirm('Ficar sem próximo contacto com este cliente (ex.: pediu para não ser contactado)?')){pvMarcarSemProximo('${sid}');document.getElementById('pvp-ov').remove();}return false;">Sem próximo contacto</a></div>
   </div>`;
   document.body.appendChild(ov);
 }
 function pvAgendarProximo(id,prazo,dataEscolhida){
-  const l=leads.find(x=>String(x.id)===String(id));if(!l)return;
-  const data=dataEscolhida||pvDataPrazo(prazo);
-  pvAdicionar(l,data);
-  pushNota(l,{data:dstamp(),texto:'📅 Próximo follow-up pós-venda agendado para '+fmtDiaPt(data)});
-  guardar(l);renderAtual();pvAtualizarAviso();
-  document.getElementById('pvp-ov')?.remove();
+  pvEscolher('pvp-fu',id,prazo,dataEscolhida,'pvp-ok','📅 Próximo follow-up pós-venda agendado para ');
 }
 function pvAdiar(lid,fid,dias){
   const {l,f}=pvAchar(lid,fid);if(!l||!f)return;
@@ -7047,11 +7100,12 @@ function pvCartao(x,compacto){
   const {l,f}=x;const h=pvHoje();const ei=entregaEfetiva(l)||{};
   const atraso=String(f.data)<h,hoje=String(f.data)===h;
   const esc=s=>String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;');
-  const entregueEm=(ei.entregue_data||(l.entrega_info&&l.entrega_info.entregue_data)||'').slice(0,10);
+  const entregueEm=pvDataEntrega(l);
   return `<div class="lead-card" style="${atraso?'border-left:3px solid #c0392b;':hoje?'border-left:3px solid #b7770d;':''}" onclick="document.getElementById('pv-ov')?.remove();abrirFicha('${String(l.id)}')">
     <div class="lead-header"><div class="avatar" style="background:${corTipoLead(l)};">${ini(l.nome)}</div>
       <div style="flex:1;min-width:0;"><div class="lead-name">${esc(l.nome)}</div><div class="lead-car">${esc(ei.modelo||l.carro||'—')}${entregueEm?' · entregue a '+fmtDiaPt(entregueEm):''}</div></div>
       <span class="badge ${atraso?'badge-hot':'badge-warm'}">${atraso?'Em atraso':hoje?'Hoje':fmtDiaPt(f.data)}</span></div>
+    ${f.motivo?`<div style="font-size:12px;color:#7a4e08;margin-top:4px;">📌 ${esc(f.motivo)}</div>`:''}
     <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px;" onclick="event.stopPropagation();">
       <button class="btn sm" onclick="pvLigar('${String(l.id)}')">📞 Ligar</button>
       <button class="btn sm" style="border-color:#1e7a4a;color:#1e7a4a;" onclick="pvFeito('${String(l.id)}','${f.id}')">✓ Feito</button>
@@ -10278,7 +10332,8 @@ async function criarLead(){
     const recomendou=(g('nf-recomendacao')?.value||'').trim();
     if(!recomendou){alert(tipoLead==='Recomendação Cliente'?'Nome do cliente que recomendou é obrigatório':'Nome do amigo/familiar que recomendou é obrigatório');return;}
     if(g('nf-rel')&&!g('nf-rel').value.trim())g('nf-rel').value='Recomendado por '+recomendou;
-  }
+    window._nfRecomendou=recomendou;
+  }else window._nfRecomendou='';
   // Detecção de duplicados
   function normTel(t){return String(t||'').replace(/\s+/g,'').replace(/^\+351/,'').replace(/^00351/,'').replace(/^351/,'');}
   const telNorm=normTel(tel);
@@ -10341,6 +10396,7 @@ async function criarLead(){
   nova.retoma_obs=g('nf-ret-obs-geral')?.value.trim()||'';
   if(tipoLead===TIPO_GESTORA_FROTA&&!gfLer('nf',nova))return;
   {const oc=obsCamposLer('nf');if(Object.keys(oc).length){if(!nova.extras||typeof nova.extras!=='object')nova.extras={};nova.extras.obs_campos=oc;}}
+  if(window._nfRecomendou){if(!nova.extras||typeof nova.extras!=='object')nova.extras={};nova.extras.recomendado_por=window._nfRecomendou;}
   guardar(nova);fecharNova();renderAtual();
   abrirFicha(String(nova.id)); // lead nova abre logo
   pedirCriarContacto(nova);
@@ -11500,7 +11556,20 @@ function abrirCliente(cid){
   c.empresas.forEach(e=>h+=linha('Empresa',cp(e)));
   c.nifs.forEach(n=>h+=linha('NIF/NIPC',cp(n)));
   if(c.aniv.length){h+=tit('ANIVERSÁRIOS');c.aniv.forEach(a=>h+=linha(esc(a.nome),cp(fmtDiaPt(a.data))));}
-  if(c.pessoas.length){h+=tit('PESSOAS');c.pessoas.forEach(p=>h+=linha(esc(p.nome)+(p.sub?' <span style="color:#aaa;">('+esc(p.sub)+')</span>':''),[p.tel&&cp(p.tel),p.email&&cp(p.email)].filter(Boolean).join('<br>')||'—'));}
+  h+=tit('PESSOAS RELACIONADAS');c.pessoas.forEach(p=>h+=linha(esc(p.nome)+(p.sub?' <span style="color:#aaa;">('+esc(p.sub)+')</span>':''),[p.tel&&cp(p.tel),p.email&&cp(p.email)].filter(Boolean).join('<br>')||'—'));
+  if(!c.pessoas.length)h+='<div style="font-size:12px;color:#999;">Ainda não há pessoas relacionadas.</div>';
+  h+=`<button class="btn sm" style="margin-top:6px;" onclick="const f=document.getElementById('cli-pes-form');f.style.display=f.style.display==='none'?'block':'none';">👥 Adicionar pessoa</button>
+  <div id="cli-pes-form" style="display:none;border:1px solid #e8e6e1;border-radius:8px;padding:8px;margin-top:6px;">
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;">
+      <input class="finput" id="cli-pes-nome" placeholder="Nome *" style="margin:0;">
+      <input class="finput" id="cli-pes-rel" list="cli-pes-rels" placeholder="Relação (ex.: mulher, sócio)" style="margin:0;">
+      <input class="finput" id="cli-pes-tel" placeholder="Telemóvel" inputmode="tel" style="margin:0;">
+      <input class="finput" id="cli-pes-email" placeholder="Email" inputmode="email" style="margin:0;">
+    </div>
+    <datalist id="cli-pes-rels">${['Marido','Mulher','Filho','Filha','Pai','Mãe','Irmão','Irmã','Sócio','Sócia','Colega de trabalho','Amigo','Amiga','Contabilista','Secretária'].map(x=>'<option value="'+x+'">').join('')}</datalist>
+    <div id="cli-pes-msg" style="font-size:12px;color:#b00020;min-height:14px;margin-top:4px;"></div>
+    <button class="btn primary sm" onclick="cliAdicionarPessoa('${c.id}')">Guardar pessoa</button>
+  </div>`;
   if(c.compras.length){h+=tit('COMPRAS ('+c.compras.length+')');
     c.compras.forEach(x=>{h+=`<div onclick="cliAbrirLead('${x.id}')" style="cursor:pointer;border:1px solid #e3efe7;background:#f6fbf8;border-radius:8px;padding:7px 9px;margin-bottom:6px;font-size:12.5px;line-height:1.5;">
       <div style="font-weight:700;">${esc([x.tipo,x.modelo].filter(Boolean).join(' · ')||'Venda')}${x.matricula?' · '+esc(x.matricula):''}</div>
@@ -11524,6 +11593,18 @@ function abrirCliente(cid){
   </div>`;
   ov.onclick=e=>{if(e.target===ov)ov.remove();};
   document.body.appendChild(ov);
+}
+// Pessoa relacionada (família, sócio, colega…): fica nas pessoas adicionais da lead mais recente do cliente
+function cliAdicionarPessoa(cid){
+  const c=cliConstruir().find(x=>x.id===cid);if(!c||!c.leads.length)return;
+  const v=id=>String(document.getElementById(id)?.value||'').trim();
+  const nome=v('cli-pes-nome'),rel=v('cli-pes-rel'),tel=v('cli-pes-tel'),email=v('cli-pes-email');
+  const msg=document.getElementById('cli-pes-msg');
+  if(!nome){if(msg)msg.textContent='Falta o nome.';return;}
+  const l=c.leads.slice().sort((a,b)=>String(cliData(b)||'').localeCompare(String(cliData(a)||'')))[0];
+  l.pessoas_adicionais=listaSegura(l.pessoas_adicionais).concat([{nome,parentesco:rel,tel,email}]);
+  pushNota(l,{data:dstamp(),texto:'👥 Pessoa relacionada adicionada: '+nome+(rel?' ('+rel+')':'')+([tel,email].filter(Boolean).length?' · '+[tel,email].filter(Boolean).join(' · '):'')});
+  guardar(l);renderAtual();abrirCliente(cid);
 }
 // Contacto direto a partir da ficha do cliente: usa a lead mais recente do cliente (contactos e idioma dela)
 function cliContactar(cid,canal){
