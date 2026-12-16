@@ -722,11 +722,16 @@ body:has(#cli-ov) .modal-bg.open{z-index:10000;}
   <div class="modal">
     <div class="modal-title">⚠️ Possível duplicado</div>
     <div class="modal-sub" id="dup-check-msg"></div>
-    <div style="font-size:11px;font-weight:700;color:#888;letter-spacing:.03em;margin:.5rem 0 .35rem;">HISTÓRICO DESSA LEAD</div>
-    <div id="dup-check-historico" style="background:#f5f4f2;border-radius:10px;padding:.65rem .75rem;max-height:220px;overflow-y:auto;font-size:12px;color:#555;margin-bottom:1rem;"></div>
-    <button class="btn primary full" id="dup-btn-juntar" style="margin-bottom:8px;">🔗 Juntar a esta lead (recomendado)</button>
-    <button class="btn full" id="dup-btn-novo" style="margin-bottom:8px;border-color:#c0392b;color:#c0392b;">➕ Criar lead nova e separada</button>
+    <div id="dup-check-resumo" style="background:#f5f4f2;border-radius:10px;padding:.6rem .75rem;font-size:13px;line-height:1.55;margin:.4rem 0 .4rem;"></div>
+    <a href="#" id="dup-hist-tg" style="font-size:12px;color:#777;" onclick="const h=document.getElementById('dup-check-historico');const ab=h.style.display==='none';h.style.display=ab?'block':'none';this.textContent=ab?'Esconder histórico ▴':'Ver histórico completo ▾';return false;">Ver histórico completo ▾</a>
+    <div id="dup-check-historico" style="display:none;background:#f5f4f2;border-radius:10px;padding:.65rem .75rem;max-height:220px;overflow-y:auto;font-size:12px;color:#555;margin-top:.4rem;"></div>
+    <button class="btn primary full" id="dup-btn-novo" style="margin:1rem 0 8px;">➕ Criar lead nova e separada</button>
     <button class="btn full" id="dup-btn-cancelar" style="color:#888;">Cancelar</button>
+    <div style="text-align:center;margin-top:8px;"><a href="#" id="dup-outras-tg" style="font-size:11.5px;color:#999;" onclick="const o=document.getElementById('dup-outras');o.style.display=o.style.display==='none'?'block':'none';return false;">Outras opções</a></div>
+    <div id="dup-outras" style="display:none;margin-top:6px;">
+      <button class="btn full" id="dup-btn-juntar" style="font-size:12.5px;">🔗 Juntar já à lead que existe</button>
+      <div style="font-size:11px;color:#999;margin-top:4px;line-height:1.4;">Junta este pedido às notas da lead que já existe, sem criar uma nova. É o mesmo que criar a lead nova e depois usar o Fundir.</div>
+    </div>
   </div>
 </div>
 
@@ -2561,6 +2566,17 @@ function abrirTmplEmail(){
 function mostrarEscolhaDuplicado(existente){
   return new Promise(resolve=>{
     document.getElementById('dup-check-msg').textContent='Já existe uma lead de "'+existente.nome+'" ('+(existente.tel||'sem telemóvel')+'), guardada com um ID diferente.';
+    {const esc=x=>String(x??'').replace(/&/g,'&amp;').replace(/</g,'&lt;');const e=existente;
+      const fi=e.fecho_info||{},ei=entregaEfetiva(e)||{};let est;
+      if(e.estado==='fechado'){const mod=ei.modelo||fi.modelo||(fi.desconto&&fi.desconto.versao)||'';const ent=ei.entregue?String(ei.entregue_data||'').slice(0,10):'';
+        est='✅ <b>Fechada com sucesso</b>'+(mod?' · vendido '+esc(mod):'')+(ent?' · entregue a '+fmtDiaPt(ent):'');}
+      else if(e.estado==='sem_retorno')est='❌ <b>Fechada sem sucesso</b>'+(e.fecho_motivo?' · '+esc(e.fecho_motivo):'');
+      else est='🟢 <b>Aberta</b>'+(e.follow_data?' · follow-up a '+fmtDiaPt(String(e.follow_data).slice(0,10)):'');
+      const ult=listaSegura(e.notas).slice(-1)[0];
+      const ori=[e.tipo_lead,e.criado?fmtDiaPt(String(e.criado).slice(0,10)):''].filter(Boolean).join(', de ');
+      const mods=[e.carro&&'pedido: '+esc(e.carro),(typeof modelosInteresseLista==='function'&&modelosInteresseLista(e).length)?'interesse real: '+esc(modelosInteresseLista(e).join(' / ')):''].filter(Boolean).join(' · ');
+      document.getElementById('dup-check-resumo').innerHTML=`<div>${est}</div>${ori?`<div style="color:#555;">Origem: ${esc(ori)}</div>`:''}${mods?`<div style="color:#555;">Modelo: ${mods}</div>`:''}${ult?`<div style="color:#777;font-size:12px;">Último registo (${esc(ult.data)}): ${esc(String(ult.texto||'').slice(0,140))}</div>`:''}`;
+      const h=document.getElementById('dup-check-historico');h.style.display='none';document.getElementById('dup-hist-tg').textContent='Ver histórico completo ▾';document.getElementById('dup-outras').style.display='none';}
     const hist=(existente.notas||[]).slice(-8).reverse();
     document.getElementById('dup-check-historico').innerHTML=hist.length?hist.map(n=>`<div style="margin-bottom:6px;"><span style="color:#999;">${n.data}</span> — ${n.texto}</div>`).join(''):'<div style="color:#bbb;">Sem notas registadas nesta lead.</div>';
     document.getElementById('modal-dup-check').classList.add('open');
@@ -3312,7 +3328,7 @@ const SYNC_QUEUE_KEY='leads_sync_queue';
 // que chegue depois de uma mais recente (ex: a fila a reenviar uma cópia antiga depois de já teres fechado a lead).
 const DEV_ID=(()=>{try{let d=localStorage.getItem('dev_id');if(!d){d='d'+Date.now().toString(36)+Math.random().toString(36).slice(2,7);localStorage.setItem('dev_id',d);}return d;}catch(e){return 'd-sem-storage';}})();
 // Versão da app enviada em cada gravação: o servidor recusa gravações de versões antigas (com a falha das cópias antigas)
-const VERSAO_APP='2.4.14';
+const VERSAO_APP='2.4.16';
 // O número da versão no ecrã e no separador vem sempre daqui (antes estava escrito à mão e ficava para trás)
 (function(){const v='v'+VERSAO_APP;try{document.title='Leads MBP '+v;document.querySelectorAll('.app-version').forEach(e=>e.textContent=v+' 🔄');const b=document.getElementById('versao-btn');if(b)b.textContent='🔄 '+v;}catch(e){}})();
 function paraEnvio(lead,mud){const o={...lead,extras:{...((lead.extras&&typeof lead.extras==='object')?lead.extras:{}),_ts:lead._localTs||Date.now(),_dev:DEV_ID}};delete o._mudou;delete o._full;delete o._qver;if(mud)o._mudou=mud;o._ver=VERSAO_APP;return o;}
@@ -4889,7 +4905,7 @@ function renderDescontos(){
       <div><div style="font-size:12px;font-weight:700;color:#888;margin-top:10px;">SE FOR EMPRESA${e.frota?' ('+esc(e.frota)+')':''}</div>${e.frota?descCenarioHTML(v,{...e,cliente:'Empresa'}):'<div style="font-size:13px;color:#888;margin-top:6px;">Escolhe a Frota da empresa.</div>'}</div>
     </div>`;
   } else if(e.como==='Particular'&&isEmp){
-    html+=`<div id="desc-partic-aviso" style="background:#fdecea;color:#a3281a;font-size:12.5px;border-radius:8px;padding:6px 10px;margin-top:12px;line-height:1.45;">Condições de Particular para ${esc(e.cliente)}: fatura e financiamento em nome do particular, com cessão da posição contratual para a empresa.</div>`+descCenarioHTML(v,{...e,cliente:'Particular'});
+    html+=`<div id="desc-partic-aviso" style="background:#eef4fb;color:#185FA5;font-size:12.5px;border-radius:8px;padding:6px 10px;margin-top:12px;line-height:1.45;">ℹ️ Negócio em nome da empresa (${esc(e.cliente)}) com o apoio de Particular.</div>`+descCenarioHTML(v,{...e,cliente:'Particular'});
   } else {
     const cmp=isEmp?descComparaParticular(v,e):null;
     if(cmp)html+=`<div id="desc-cmp" style="background:#fff4e0;color:#7a4e08;font-size:12.5px;border-radius:8px;padding:6px 10px;margin-top:12px;">Como Particular: ${esc(cmp.nome)} — MBP ${descFmtPct(cmp.part)} (+${descFmtPct(cmp.dif)}) · <a href="#" onclick="descSet('como','Particular');return false;" style="color:#7a4e08;font-weight:700;">Ver</a></div>`;
@@ -8720,7 +8736,7 @@ function renderFsDesc(){
   const cmp=(ehEmp&&!e.como&&v)?descComparaParticular(v,fsDescContexto(l)):null;
   const comoHTML=ehEmp?`<div style="margin-bottom:8px;"><label class="flabel">Desconto como</label><select class="finput" id="fs-desc-como" style="margin:0;" onchange="_fsDesc.como=this.value;renderFsDesc();"><option value="" ${e.como?'':'selected'}>Igual ao tipo de cliente (${esc(cliBruto)})</option><option value="Particular" ${e.como==='Particular'?'selected':''}>Particular</option></select>
     ${cmp?`<div id="fs-desc-cmp" style="font-size:12px;color:#7a4e08;background:#fff4e0;border-radius:8px;padding:5px 9px;margin-top:5px;">Como Particular: ${esc(cmp.nome)} — MBP ${descFmtPct(cmp.part)} (+${descFmtPct(cmp.dif)} do que ${esc(cliBruto)}) · <a href="#" onclick="_fsDesc.como='Particular';renderFsDesc();return false;" style="color:#7a4e08;font-weight:700;">Usar</a></div>`:''}
-    ${e.como==='Particular'?`<div id="fs-desc-partic-aviso" style="font-size:12px;color:#a3281a;background:#fdecea;border-radius:8px;padding:5px 9px;margin-top:5px;line-height:1.45;">⚠️ Fatura e financiamento em nome do particular, com cessão da posição contratual para a empresa. Na Entrega fica por tratar: criar a pasta da empresa na pasta das frotas, com o contrato.</div>`:''}</div>`:'';
+    ${e.como==='Particular'?`<div id="fs-desc-partic-aviso" style="font-size:12px;color:#185FA5;background:#eef4fb;border-radius:8px;padding:5px 9px;margin-top:5px;line-height:1.45;">ℹ️ Negócio em nome da empresa com o apoio de Particular. Na Entrega fica por tratar: criar a pasta da empresa na pasta das frotas, com o contrato.</div>`:''}</div>`:'';
   const frotaHTML=(l&&fsClienteAtual(l)!=='Particular'&&e.como!=='Particular'&&!box.closest('#modal-sucesso'))?`<div style="margin-bottom:8px;"><label class="flabel">Frota do cliente</label><select class="finput" style="margin:0;" onchange="fsFrotaMudar(this.value)"><option value="">— Selecionar —</option>${FROTA_TIPOS.map(t=>`<option ${t===frT?'selected':''}>${t}</option>`).join('')}</select>${_fsDesc.frota!=null&&_fsDesc.frota!==(l.frota||'')?`<div style="font-size:11.5px;color:#b5451b;margin-top:3px;">Muda a frota da lead (era: ${esc(l.frota||'sem frota')}) ao gravar.</div>`:''}</div>`:'';
   box.innerHTML=comoHTML+frotaHTML+`
     <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
