@@ -940,7 +940,7 @@ body:has(#cli-ov) .modal-bg.open{z-index:10000;}
 <div class="modal-bg" id="modal-tmpl-sms">
   <div class="modal">
     <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:.5rem;">
-      <div class="modal-title" id="tmpl-sms-title" style="margin-bottom:0;">📱 SMS</div>
+      <div class="modal-title" id="tmpl-sms-title" style="margin-bottom:0;"><svg class="ico-sms" viewBox="0 0 24 24" width="1.15em" height="1.15em" style="vertical-align:-0.2em;" aria-label="SMS"><rect width="24" height="24" rx="5.5" fill="#34c759"/><path d="M12 5.2c-4.1 0-7.4 2.7-7.4 6.1 0 1.9 1 3.6 2.7 4.7-.2 1-.8 1.9-1.6 2.6 1.6-.1 3-.7 4.1-1.6.7.2 1.4.3 2.2.3 4.1 0 7.4-2.7 7.4-6.1S16.1 5.2 12 5.2z" fill="#fff"/></svg> SMS</div>
       <button onclick="fecharModalTmpl('sms')" style="background:none;border:none;font-size:20px;color:#aaa;cursor:pointer;line-height:1;padding:0 4px;">×</button>
     </div>
     <div class="tmpl-list" id="tmpl-sms-list"></div>
@@ -1015,7 +1015,7 @@ body:has(#cli-ov) .modal-bg.open{z-index:10000;}
     <div class="quick-menu-btns">
       <div class="quick-menu-btn" id="qm-ligar">📞<br>Ligar</div>
       <div class="quick-menu-btn" onclick="quickWA()">💬<br>WhatsApp</div>
-      <div class="quick-menu-btn" onclick="quickSMS()">📱<br>SMS</div>
+      <div class="quick-menu-btn" onclick="quickSMS()"><svg class="ico-sms" viewBox="0 0 24 24" width="1.15em" height="1.15em" style="vertical-align:-0.2em;" aria-label="SMS"><rect width="24" height="24" rx="5.5" fill="#34c759"/><path d="M12 5.2c-4.1 0-7.4 2.7-7.4 6.1 0 1.9 1 3.6 2.7 4.7-.2 1-.8 1.9-1.6 2.6 1.6-.1 3-.7 4.1-1.6.7.2 1.4.3 2.2.3 4.1 0 7.4-2.7 7.4-6.1S16.1 5.2 12 5.2z" fill="#fff"/></svg><br>SMS</div>
     </div>
     <button class="quick-menu-cancel" onclick="fecharQuickMenu()">Cancelar</button>
   </div>
@@ -1027,7 +1027,7 @@ body:has(#cli-ov) .modal-bg.open{z-index:10000;}
   <div class="postcall-title">Enviar mensagem?</div>
   <div class="postcall-btns">
     <button class="btn full" onclick="abrirTmplWA();fecharPostCall();" style="font-size:12px;">💬 WhatsApp</button>
-    <button class="btn full" onclick="abrirTmplSMS();fecharPostCall();" style="font-size:12px;">📱 SMS</button>
+    <button class="btn full" onclick="abrirTmplSMS();fecharPostCall();" style="font-size:12px;"><svg class="ico-sms" viewBox="0 0 24 24" width="1.15em" height="1.15em" style="vertical-align:-0.2em;" aria-label="SMS"><rect width="24" height="24" rx="5.5" fill="#34c759"/><path d="M12 5.2c-4.1 0-7.4 2.7-7.4 6.1 0 1.9 1 3.6 2.7 4.7-.2 1-.8 1.9-1.6 2.6 1.6-.1 3-.7 4.1-1.6.7.2 1.4.3 2.2.3 4.1 0 7.4-2.7 7.4-6.1S16.1 5.2 12 5.2z" fill="#fff"/></svg> SMS</button>
     <button class="btn full" onclick="abrirTmplEmail();fecharPostCall();" style="font-size:12px;">✉️ Email</button>
   </div>
 </div>
@@ -1035,6 +1035,8 @@ body:has(#cli-ov) .modal-bg.open{z-index:10000;}
 </div>
 
 <script>
+const ICO_SMS='<svg class="ico-sms" viewBox="0 0 24 24" width="1.15em" height="1.15em" style="vertical-align:-0.2em;" aria-label="SMS"><rect width="24" height="24" rx="5.5" fill="#34c759"/><path d="M12 5.2c-4.1 0-7.4 2.7-7.4 6.1 0 1.9 1 3.6 2.7 4.7-.2 1-.8 1.9-1.6 2.6 1.6-.1 3-.7 4.1-1.6.7.2 1.4.3 2.2.3 4.1 0 7.4-2.7 7.4-6.1S16.1 5.2 12 5.2z" fill="#fff"/></svg>';
+
 // ─── CHAVE DE ACESSO AO SERVIDOR ───
 // Fica só neste aparelho (localStorage). Nunca está no código publicado no GitHub.
 function chaveApp(){try{return localStorage.getItem('app_chave')||'';}catch(e){return'';}}
@@ -2530,7 +2532,7 @@ function abrirTmplSMS(){
   const l=fichaId?leads.find(x=>String(x.id)===fichaId):null;
   tmplLang=langLead(l);
   buildTmplList(document.getElementById('tmpl-sms-list'), tmplLang==='en'?TMPLS_WA_EN:TMPLS_WA_PT, 'sms', tmplLang);
-  document.getElementById('tmpl-sms-title').textContent = l?`📱 SMS — ${nomeFalar(l).split(' ')[0]}`:'📱 SMS';
+  document.getElementById('tmpl-sms-title').innerHTML=ICO_SMS+' SMS'+(l?' — '+String(nomeFalar(l).split(' ')[0]).replace(/&/g,'&amp;').replace(/</g,'&lt;'):'');
   document.getElementById('modal-tmpl-sms').classList.add('open');
 }
 function coletarEmails(l){
@@ -3328,7 +3330,7 @@ const SYNC_QUEUE_KEY='leads_sync_queue';
 // que chegue depois de uma mais recente (ex: a fila a reenviar uma cópia antiga depois de já teres fechado a lead).
 const DEV_ID=(()=>{try{let d=localStorage.getItem('dev_id');if(!d){d='d'+Date.now().toString(36)+Math.random().toString(36).slice(2,7);localStorage.setItem('dev_id',d);}return d;}catch(e){return 'd-sem-storage';}})();
 // Versão da app enviada em cada gravação: o servidor recusa gravações de versões antigas (com a falha das cópias antigas)
-const VERSAO_APP='2.4.18';
+const VERSAO_APP='2.4.19';
 // O número da versão no ecrã e no separador vem sempre daqui (antes estava escrito à mão e ficava para trás)
 (function(){const v='v'+VERSAO_APP;try{document.title='Leads MBP '+v;document.querySelectorAll('.app-version').forEach(e=>e.textContent=v+' 🔄');const b=document.getElementById('versao-btn');if(b)b.textContent='🔄 '+v;}catch(e){}})();
 function paraEnvio(lead,mud){const o={...lead,extras:{...((lead.extras&&typeof lead.extras==='object')?lead.extras:{}),_ts:lead._localTs||Date.now(),_dev:DEV_ID}};delete o._mudou;delete o._full;delete o._qver;if(mud)o._mudou=mud;o._ver=VERSAO_APP;return o;}
@@ -5853,7 +5855,7 @@ function abrirModalEntrega(id){
         <div class="action-grid-4" id="en-action-btns" style="margin:0;">
           <button onclick="abrirEscolhaLigar('${l.id}')" class="action-btn" title="Ligar"><span>📞</span></button>
           <button onclick="abrirTmplWA()" class="action-btn" title="WhatsApp"><span>💬</span></button>
-          <button onclick="abrirTmplSMS()" class="action-btn" title="SMS"><span>📱</span></button>
+          <button onclick="abrirTmplSMS()" class="action-btn" title="SMS"><span><svg class="ico-sms" viewBox="0 0 24 24" width="1.15em" height="1.15em" style="vertical-align:-0.2em;" aria-label="SMS"><rect width="24" height="24" rx="5.5" fill="#34c759"/><path d="M12 5.2c-4.1 0-7.4 2.7-7.4 6.1 0 1.9 1 3.6 2.7 4.7-.2 1-.8 1.9-1.6 2.6 1.6-.1 3-.7 4.1-1.6.7.2 1.4.3 2.2.3 4.1 0 7.4-2.7 7.4-6.1S16.1 5.2 12 5.2z" fill="#fff"/></svg></span></button>
           <button onclick="abrirTmplEmail()" class="action-btn" title="Email"><span>✉️</span></button>
         </div>
         <button class="action-btn" onclick="abrirNovoAlarme('${l.id}',event)" title="Criar alarme" style="padding:5px 9px;font-size:15px;border-radius:8px;">🚨</button>
@@ -6254,7 +6256,7 @@ function abrirModalEntrega(id){
     <!-- GRUPO F — coluna central grande -->
     <div class="ffield entrega-full"><label class="flabel">Observações</label><textarea class="finput" id="en-obs" style="height:70px;">${ei.observacoes||''}</textarea></div>
     <button class="btn primary full entrega-full" id="en-guardar-btn" onclick="guardarEntrega('${l.id}')" style="margin-bottom:.5rem;">✓ Guardar</button>
-    ${(ei.data)?`<div class="entrega-full" style="display:flex;gap:6px;margin-bottom:.75rem;"><button onclick="atalhoAgendamento('wa','entrega')" class="btn sm" style="flex:1;border-color:#1e7a4a;color:#1e7a4a;">💬 WhatsApp</button><button onclick="atalhoAgendamento('sms','entrega')" class="btn sm" style="flex:1;">📱 SMS</button><button onclick="atalhoAgendamento('email','entrega')" class="btn sm" style="flex:1;">✉️ Email</button></div>`:''}
+    ${(ei.data)?`<div class="entrega-full" style="display:flex;gap:6px;margin-bottom:.75rem;"><button onclick="atalhoAgendamento('wa','entrega')" class="btn sm" style="flex:1;border-color:#1e7a4a;color:#1e7a4a;">💬 WhatsApp</button><button onclick="atalhoAgendamento('sms','entrega')" class="btn sm" style="flex:1;"><svg class="ico-sms" viewBox="0 0 24 24" width="1.15em" height="1.15em" style="vertical-align:-0.2em;" aria-label="SMS"><rect width="24" height="24" rx="5.5" fill="#34c759"/><path d="M12 5.2c-4.1 0-7.4 2.7-7.4 6.1 0 1.9 1 3.6 2.7 4.7-.2 1-.8 1.9-1.6 2.6 1.6-.1 3-.7 4.1-1.6.7.2 1.4.3 2.2.3 4.1 0 7.4-2.7 7.4-6.1S16.1 5.2 12 5.2z" fill="#fff"/></svg> SMS</button><button onclick="atalhoAgendamento('email','entrega')" class="btn sm" style="flex:1;">✉️ Email</button></div>`:''}
     <button class="btn full entrega-full" style="color:#1e7a4a;margin-bottom:1rem;" onclick="marcarEntregue('${l.id}')">✓ Marcar como Entregue</button>
     <div class="entrega-full" style="margin-bottom:2rem;">${historicoEntregaHTML(l)}</div>
   `;
@@ -7457,7 +7459,7 @@ function renderReunioesExtra(l){
     <div style="display:flex;gap:6px;margin-top:8px;flex-wrap:wrap;">
       <button onclick="outlookReuniaoExtra('${l.id}',${i})" class="btn" style="font-size:12px;padding:5px 10px;border-color:#185FA5;color:#185FA5;">📅 Outlook</button>
       <button onclick="msgReuniaoExtra('${l.id}',${i},'wa')" class="btn sm" style="border-color:#1e7a4a;color:#1e7a4a;">💬 WhatsApp</button>
-      <button onclick="msgReuniaoExtra('${l.id}',${i},'sms')" class="btn sm">📱 SMS</button>
+      <button onclick="msgReuniaoExtra('${l.id}',${i},'sms')" class="btn sm"><svg class="ico-sms" viewBox="0 0 24 24" width="1.15em" height="1.15em" style="vertical-align:-0.2em;" aria-label="SMS"><rect width="24" height="24" rx="5.5" fill="#34c759"/><path d="M12 5.2c-4.1 0-7.4 2.7-7.4 6.1 0 1.9 1 3.6 2.7 4.7-.2 1-.8 1.9-1.6 2.6 1.6-.1 3-.7 4.1-1.6.7.2 1.4.3 2.2.3 4.1 0 7.4-2.7 7.4-6.1S16.1 5.2 12 5.2z" fill="#fff"/></svg> SMS</button>
       <button onclick="msgReuniaoExtra('${l.id}',${i},'email')" class="btn sm">✉️ Email</button>
       <button onclick="cancelarReuniaoExtra('${l.id}',${i})" class="btn" style="font-size:12px;padding:5px 10px;color:#c0392b;">🗑 Cancelar</button>
     </div></div>`).join('');
@@ -7482,7 +7484,7 @@ function cancelarReuniaoExtra(id,i){
 function renderReuniao(l){
   if(l.reuniao_data){
     const dt=new Date(l.reuniao_data);const dtStr=dt.toLocaleDateString('pt-PT')+' '+dt.toLocaleTimeString('pt-PT',{hour:'2-digit',minute:'2-digit'});
-    return`<div class="nota-block"><div class="nota-meta">📅 ${dtStr}${l.reuniao_local?' · '+l.reuniao_local:''}</div><div class="nota-text">${l.reuniao_notas||''}</div><div style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap;"><button id="btn-ics-reun-${l.id}" onclick="outlookReuniao('${l.id}')" class="btn" style="font-size:12px;padding:5px 10px;border-color:#185FA5;color:#185FA5;">📅 Outlook</button><button onclick="confirmarReuniao('${l.id}')" class="btn" style="font-size:12px;padding:5px 10px;border-color:#2e7d32;color:#2e7d32;">✅ Realizada</button><button onclick="naoRealizadaReuniao('${l.id}')" class="btn" style="font-size:12px;padding:5px 10px;border-color:#c0392b;color:#c0392b;">❌ Não realizada</button><button onclick="abrirModalReuniao('${l.id}')" class="btn" style="font-size:12px;padding:5px 10px;">✏️ Editar</button><button onclick="cancelarReuniao('${l.id}')" class="btn" style="font-size:12px;padding:5px 10px;color:#c0392b;">🗑 Cancelar</button></div><div style="display:flex;gap:6px;margin-top:6px;"><button onclick="_reuniaoMsgAlvo=null;atalhoAgendamento('wa','reuniao')" class="btn sm" style="flex:1;border-color:#1e7a4a;color:#1e7a4a;">💬 WhatsApp</button><button onclick="_reuniaoMsgAlvo=null;atalhoAgendamento('sms','reuniao')" class="btn sm" style="flex:1;">📱 SMS</button><button onclick="_reuniaoMsgAlvo=null;atalhoAgendamento('email','reuniao')" class="btn sm" style="flex:1;">✉️ Email</button></div></div>`;
+    return`<div class="nota-block"><div class="nota-meta">📅 ${dtStr}${l.reuniao_local?' · '+l.reuniao_local:''}</div><div class="nota-text">${l.reuniao_notas||''}</div><div style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap;"><button id="btn-ics-reun-${l.id}" onclick="outlookReuniao('${l.id}')" class="btn" style="font-size:12px;padding:5px 10px;border-color:#185FA5;color:#185FA5;">📅 Outlook</button><button onclick="confirmarReuniao('${l.id}')" class="btn" style="font-size:12px;padding:5px 10px;border-color:#2e7d32;color:#2e7d32;">✅ Realizada</button><button onclick="naoRealizadaReuniao('${l.id}')" class="btn" style="font-size:12px;padding:5px 10px;border-color:#c0392b;color:#c0392b;">❌ Não realizada</button><button onclick="abrirModalReuniao('${l.id}')" class="btn" style="font-size:12px;padding:5px 10px;">✏️ Editar</button><button onclick="cancelarReuniao('${l.id}')" class="btn" style="font-size:12px;padding:5px 10px;color:#c0392b;">🗑 Cancelar</button></div><div style="display:flex;gap:6px;margin-top:6px;"><button onclick="_reuniaoMsgAlvo=null;atalhoAgendamento('wa','reuniao')" class="btn sm" style="flex:1;border-color:#1e7a4a;color:#1e7a4a;">💬 WhatsApp</button><button onclick="_reuniaoMsgAlvo=null;atalhoAgendamento('sms','reuniao')" class="btn sm" style="flex:1;"><svg class="ico-sms" viewBox="0 0 24 24" width="1.15em" height="1.15em" style="vertical-align:-0.2em;" aria-label="SMS"><rect width="24" height="24" rx="5.5" fill="#34c759"/><path d="M12 5.2c-4.1 0-7.4 2.7-7.4 6.1 0 1.9 1 3.6 2.7 4.7-.2 1-.8 1.9-1.6 2.6 1.6-.1 3-.7 4.1-1.6.7.2 1.4.3 2.2.3 4.1 0 7.4-2.7 7.4-6.1S16.1 5.2 12 5.2z" fill="#fff"/></svg> SMS</button><button onclick="_reuniaoMsgAlvo=null;atalhoAgendamento('email','reuniao')" class="btn sm" style="flex:1;">✉️ Email</button></div></div>`;
   }
   if(l.reuniao_realizada)return`<div class="nota-block"><div class="nota-meta">✅ Reunião realizada</div><div class="nota-text">${l.reuniao_notas||''}</div></div>`;
   return`<p style="font-size:13px;color:#888;margin-bottom:.75rem;">Sem reunião agendada</p>`;
@@ -8026,7 +8028,7 @@ function _renderFichaBase(l){
     const reuniaoAindaActiva=ehAgendReuniao&&l.reuniao_data&&n.texto.includes(l.reuniao_data);
     const atalhosAgend=(ehAgendTD||reuniaoAindaActiva)?`<div style="display:flex;gap:6px;margin-top:6px;flex-wrap:wrap;">
       <button onclick="atalhoAgendamento('wa','${ehAgendTD?'td':'reuniao'}')" class="btn sm" style="flex:1;border-color:#1e7a4a;color:#1e7a4a;">💬</button>
-      <button onclick="atalhoAgendamento('sms','${ehAgendTD?'td':'reuniao'}')" class="btn sm" style="flex:1;">📱</button>
+      <button onclick="atalhoAgendamento('sms','${ehAgendTD?'td':'reuniao'}')" class="btn sm" style="flex:1;"><svg class="ico-sms" viewBox="0 0 24 24" width="1.15em" height="1.15em" style="vertical-align:-0.2em;" aria-label="SMS"><rect width="24" height="24" rx="5.5" fill="#34c759"/><path d="M12 5.2c-4.1 0-7.4 2.7-7.4 6.1 0 1.9 1 3.6 2.7 4.7-.2 1-.8 1.9-1.6 2.6 1.6-.1 3-.7 4.1-1.6.7.2 1.4.3 2.2.3 4.1 0 7.4-2.7 7.4-6.1S16.1 5.2 12 5.2z" fill="#fff"/></svg></button>
       <button onclick="atalhoAgendamento('email','${ehAgendTD?'td':'reuniao'}')" class="btn sm" style="flex:1;">✉️</button>
       <button onclick="${ehAgendTD?`outlookTD('${l.id}')`:`outlookReuniao('${l.id}')`}" class="btn sm" style="flex:1;border-color:#185FA5;color:#185FA5;">📅</button>
       ${reuniaoAindaActiva?`<button onclick="confirmarReuniao('${l.id}')" class="btn sm" style="flex:1;border-color:#2e7d32;color:#2e7d32;">✅ Realizada</button><button onclick="naoRealizadaReuniao('${l.id}')" class="btn sm" style="flex:1;border-color:#c0392b;color:#c0392b;">❌ Não realizada</button>`:''}
@@ -8278,7 +8280,7 @@ function _renderFichaBase(l){
           +'<button onclick="guardarTD(&#39;'+l.id+'&#39;)" class="btn primary full" style="font-size:13px;">Guardar</button>'
           +'<button id="btn-ics-td-'+l.id+'" onclick="outlookTD(&#39;'+l.id+'&#39;)" class="btn" style="'+outlookStyle+'">📅 Outlook</button>'
           +'</div>'
-          +(l.td_agendado?'<div style="display:flex;gap:6px;margin-top:2px;"><button onclick="atalhoAgendamento(&#39;wa&#39;,&#39;td&#39;)" class="btn sm" style="flex:1;border-color:#1e7a4a;color:#1e7a4a;">💬 WhatsApp</button><button onclick="atalhoAgendamento(&#39;sms&#39;,&#39;td&#39;)" class="btn sm" style="flex:1;">📱 SMS</button><button onclick="atalhoAgendamento(&#39;email&#39;,&#39;td&#39;)" class="btn sm" style="flex:1;">✉️ Email</button></div>':'')
+          +(l.td_agendado?'<div style="display:flex;gap:6px;margin-top:2px;"><button onclick="atalhoAgendamento(&#39;wa&#39;,&#39;td&#39;)" class="btn sm" style="flex:1;border-color:#1e7a4a;color:#1e7a4a;">💬 WhatsApp</button><button onclick="atalhoAgendamento(&#39;sms&#39;,&#39;td&#39;)" class="btn sm" style="flex:1;"><svg class="ico-sms" viewBox="0 0 24 24" width="1.15em" height="1.15em" style="vertical-align:-0.2em;" aria-label="SMS"><rect width="24" height="24" rx="5.5" fill="#34c759"/><path d="M12 5.2c-4.1 0-7.4 2.7-7.4 6.1 0 1.9 1 3.6 2.7 4.7-.2 1-.8 1.9-1.6 2.6 1.6-.1 3-.7 4.1-1.6.7.2 1.4.3 2.2.3 4.1 0 7.4-2.7 7.4-6.1S16.1 5.2 12 5.2z" fill="#fff"/></svg> SMS</button><button onclick="atalhoAgendamento(&#39;email&#39;,&#39;td&#39;)" class="btn sm" style="flex:1;">✉️ Email</button></div>':'')
           +(l.td_agendado?'<div style="display:flex;gap:6px;margin-top:2px;"><button onclick="confirmarTD(&#39;'+l.id+'&#39;)" class="btn sm" style="flex:1;border-color:#2e7d32;color:#2e7d32;">✅ Realizado</button><button onclick="naoRealizadoTD(&#39;'+l.id+'&#39;)" class="btn sm" style="flex:1;border-color:#c0392b;color:#c0392b;">❌ Não realizado</button></div>':'')
           +(tdAberto?'<button onclick="cancelarTD(&#39;'+l.id+'&#39;)" class="btn" style="font-size:12px;color:#c0392b;border-color:#c0392b;margin-top:2px;">🗑 Remover Test Drive</button>':'')
           +'</div>';
@@ -8288,7 +8290,7 @@ function _renderFichaBase(l){
       return temTD ? tdColSecao : '';
     })()}
     ${col(l.id+'-reun','REUNIÃO',(l.reunioes_extra&&l.reunioes_extra.length)?String(l.reunioes_extra.length+1):'',`${renderReuniao(l)}${renderReunioesExtra(l)}<button onclick="abrirModalReuniao('${l.id}',${l.reuniao_data?'true':'false'})" class="btn sm" style="margin-top:6px;">${l.reuniao_data?'+ Outra reunião':'+ Agendar reunião'}</button>`)}
-    ${(()=>{const e=entregaEfetiva(l);return e.tipo_entrega||e.data;})()?col(l.id+'-entrega','ENTREGA',(l.entrega_info||{}).entregue?'✅':'',`<div style="display:flex;align-items:center;gap:8px;margin-bottom:8px;font-weight:600;font-size:13.5px;">${l.nome}<span onclick="criarLeadMartelada('${l.id}',event)" style="cursor:pointer;opacity:${l.martelada_gerada?'.95':'.35'};font-size:14px;" title="Criar lead #">🔨</span></div>${renderEntregaResumo(l)}<div style="display:flex;gap:6px;margin-top:6px;"><button onclick="abrirModalEntrega('${l.id}')" class="btn sm" style="flex:1;">✏️ Editar entrega</button><button onclick="adicionarNovaPrevisao('${l.id}',event)" class="btn sm" style="flex:1;">🔁 Nova previsão</button></div>${((l.entrega_info||{}).data&&!(l.entrega_info||{}).entregue)?`<div style="display:flex;gap:6px;margin-top:6px;"><button onclick="atalhoAgendamento('wa','entrega')" class="btn sm" style="flex:1;border-color:#1e7a4a;color:#1e7a4a;">💬 WhatsApp</button><button onclick="atalhoAgendamento('sms','entrega')" class="btn sm" style="flex:1;">📱 SMS</button><button onclick="atalhoAgendamento('email','entrega')" class="btn sm" style="flex:1;">✉️ Email</button></div>`:''}`):''}
+    ${(()=>{const e=entregaEfetiva(l);return e.tipo_entrega||e.data;})()?col(l.id+'-entrega','ENTREGA',(l.entrega_info||{}).entregue?'✅':'',`<div style="display:flex;align-items:center;gap:8px;margin-bottom:8px;font-weight:600;font-size:13.5px;">${l.nome}<span onclick="criarLeadMartelada('${l.id}',event)" style="cursor:pointer;opacity:${l.martelada_gerada?'.95':'.35'};font-size:14px;" title="Criar lead #">🔨</span></div>${renderEntregaResumo(l)}<div style="display:flex;gap:6px;margin-top:6px;"><button onclick="abrirModalEntrega('${l.id}')" class="btn sm" style="flex:1;">✏️ Editar entrega</button><button onclick="adicionarNovaPrevisao('${l.id}',event)" class="btn sm" style="flex:1;">🔁 Nova previsão</button></div>${((l.entrega_info||{}).data&&!(l.entrega_info||{}).entregue)?`<div style="display:flex;gap:6px;margin-top:6px;"><button onclick="atalhoAgendamento('wa','entrega')" class="btn sm" style="flex:1;border-color:#1e7a4a;color:#1e7a4a;">💬 WhatsApp</button><button onclick="atalhoAgendamento('sms','entrega')" class="btn sm" style="flex:1;"><svg class="ico-sms" viewBox="0 0 24 24" width="1.15em" height="1.15em" style="vertical-align:-0.2em;" aria-label="SMS"><rect width="24" height="24" rx="5.5" fill="#34c759"/><path d="M12 5.2c-4.1 0-7.4 2.7-7.4 6.1 0 1.9 1 3.6 2.7 4.7-.2 1-.8 1.9-1.6 2.6 1.6-.1 3-.7 4.1-1.6.7.2 1.4.3 2.2.3 4.1 0 7.4-2.7 7.4-6.1S16.1 5.2 12 5.2z" fill="#fff"/></svg> SMS</button><button onclick="atalhoAgendamento('email','entrega')" class="btn sm" style="flex:1;">✉️ Email</button></div>`:''}`):''}
     ${(()=>{
       // TD sem agendamento — aparece aqui em baixo
       const temTD=!!(l.td_agendado||l.td_pedido);
@@ -8461,7 +8463,7 @@ function mostrarSugestao(l,p){
   const cont=document.getElementById('sugestao-cont-'+l.id);if(!cont)return;
   const acoes={
     wa:`<button onclick="abrirTmplWA();fecharSugestao('${l.id}')" class="btn sm" style="border-color:#1e7a4a;color:#1e7a4a;">💬 WhatsApp</button>`,
-    sms:`<button onclick="abrirTmplSMS();fecharSugestao('${l.id}')" class="btn sm" style="border-color:#1e7a4a;color:#1e7a4a;">📱 SMS</button>`,
+    sms:`<button onclick="abrirTmplSMS();fecharSugestao('${l.id}')" class="btn sm" style="border-color:#1e7a4a;color:#1e7a4a;"><svg class="ico-sms" viewBox="0 0 24 24" width="1.15em" height="1.15em" style="vertical-align:-0.2em;" aria-label="SMS"><rect width="24" height="24" rx="5.5" fill="#34c759"/><path d="M12 5.2c-4.1 0-7.4 2.7-7.4 6.1 0 1.9 1 3.6 2.7 4.7-.2 1-.8 1.9-1.6 2.6 1.6-.1 3-.7 4.1-1.6.7.2 1.4.3 2.2.3 4.1 0 7.4-2.7 7.4-6.1S16.1 5.2 12 5.2z" fill="#fff"/></svg> SMS</button>`,
     email:`<button onclick="abrirTmplEmail();fecharSugestao('${l.id}')" class="btn sm" style="border-color:#1e7a4a;color:#1e7a4a;">✉️ Email</button>`,
     proposta:`<button onclick="abrirModalProposta('${l.id}');fecharSugestao('${l.id}')" class="btn sm" style="border-color:#1e7a4a;color:#1e7a4a;">📄 Proposta</button>`,
     followup:'',nenhuma:''
@@ -9444,7 +9446,7 @@ function pedirConfirmacaoCliente(id,agendType){
     <div style="font-size:13px;color:#555;margin-top:6px;">Envia ao cliente a confirmação ${daNome}, com data, hora e local.</div>
     <div style="display:flex;gap:8px;margin-top:.9rem;">
       <button class="btn" style="flex:1;border-color:#1e7a4a;color:#1e7a4a;" onclick="confirmacaoClienteVia('${String(l.id)}','${agendType}','wa')">💬 WhatsApp</button>
-      <button class="btn" style="flex:1;" onclick="confirmacaoClienteVia('${String(l.id)}','${agendType}','sms')">📱 SMS</button>
+      <button class="btn" style="flex:1;" onclick="confirmacaoClienteVia('${String(l.id)}','${agendType}','sms')"><svg class="ico-sms" viewBox="0 0 24 24" width="1.15em" height="1.15em" style="vertical-align:-0.2em;" aria-label="SMS"><rect width="24" height="24" rx="5.5" fill="#34c759"/><path d="M12 5.2c-4.1 0-7.4 2.7-7.4 6.1 0 1.9 1 3.6 2.7 4.7-.2 1-.8 1.9-1.6 2.6 1.6-.1 3-.7 4.1-1.6.7.2 1.4.3 2.2.3 4.1 0 7.4-2.7 7.4-6.1S16.1 5.2 12 5.2z" fill="#fff"/></svg> SMS</button>
       <button class="btn" style="flex:1;" onclick="confirmacaoClienteVia('${String(l.id)}','${agendType}','email')">✉️ Email</button>
     </div>
     <div style="display:flex;gap:8px;margin-top:8px;">
@@ -10904,7 +10906,7 @@ function abrirTmplSMS(){
   }
   tmplLang=langLead(l);
   buildTmplList(document.getElementById('tmpl-sms-list'),tmplLang==='en'?TMPLS_WA_EN:TMPLS_WA_PT,'sms',tmplLang);
-  document.getElementById('tmpl-sms-title').textContent=l?`📱 SMS — ${nomeFalar(l).split(' ')[0]}`:'📱 SMS';
+  document.getElementById('tmpl-sms-title').innerHTML=ICO_SMS+' SMS'+(l?' — '+String(nomeFalar(l).split(' ')[0]).replace(/&/g,'&amp;').replace(/</g,'&lt;'):'');
   document.getElementById('modal-tmpl-sms').classList.add('open');
 }
 
@@ -11922,7 +11924,7 @@ function verificarLembretes24h(){
         <div style="font-size:13px;color:#555;margin-top:4px;">Enviar lembrete por escrito?</div>
         <div style="display:flex;gap:6px;margin-top:8px;">
           <button class="btn sm" style="flex:1;border-color:#1e7a4a;color:#1e7a4a;" onclick="lembrete24Via('${e.key}','wa')">💬 WhatsApp</button>
-          <button class="btn sm" style="flex:1;" onclick="lembrete24Via('${e.key}','sms')">📱 SMS</button>
+          <button class="btn sm" style="flex:1;" onclick="lembrete24Via('${e.key}','sms')"><svg class="ico-sms" viewBox="0 0 24 24" width="1.15em" height="1.15em" style="vertical-align:-0.2em;" aria-label="SMS"><rect width="24" height="24" rx="5.5" fill="#34c759"/><path d="M12 5.2c-4.1 0-7.4 2.7-7.4 6.1 0 1.9 1 3.6 2.7 4.7-.2 1-.8 1.9-1.6 2.6 1.6-.1 3-.7 4.1-1.6.7.2 1.4.3 2.2.3 4.1 0 7.4-2.7 7.4-6.1S16.1 5.2 12 5.2z" fill="#fff"/></svg> SMS</button>
           <button class="btn sm" style="flex:1;" onclick="lembrete24Via('${e.key}','email')">✉️ Email</button>
         </div>
         <div style="display:flex;gap:6px;margin-top:6px;">
