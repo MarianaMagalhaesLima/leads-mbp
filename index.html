@@ -940,7 +940,7 @@ body:has(#cli-ov) .modal-bg.open{z-index:10000;}
 <div class="modal-bg" id="modal-tmpl-sms">
   <div class="modal">
     <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:.5rem;">
-      <div class="modal-title" id="tmpl-sms-title" style="margin-bottom:0;"><svg class="ico-sms" viewBox="0 0 24 24" width="1.15em" height="1.15em" style="vertical-align:-0.2em;" aria-label="SMS"><rect width="24" height="24" rx="5.5" fill="#34c759"/><path d="M12 5.2c-4.1 0-7.4 2.7-7.4 6.1 0 1.9 1 3.6 2.7 4.7-.2 1-.8 1.9-1.6 2.6 1.6-.1 3-.7 4.1-1.6.7.2 1.4.3 2.2.3 4.1 0 7.4-2.7 7.4-6.1S16.1 5.2 12 5.2z" fill="#fff"/></svg> SMS</div>
+      <div class="modal-title" id="tmpl-sms-title" style="margin-bottom:0;">📱 SMS</div>
       <button onclick="fecharModalTmpl('sms')" style="background:none;border:none;font-size:20px;color:#aaa;cursor:pointer;line-height:1;padding:0 4px;">×</button>
     </div>
     <div class="tmpl-list" id="tmpl-sms-list"></div>
@@ -1015,7 +1015,7 @@ body:has(#cli-ov) .modal-bg.open{z-index:10000;}
     <div class="quick-menu-btns">
       <div class="quick-menu-btn" id="qm-ligar">📞<br>Ligar</div>
       <div class="quick-menu-btn" onclick="quickWA()">💬<br>WhatsApp</div>
-      <div class="quick-menu-btn" onclick="quickSMS()"><svg class="ico-sms" viewBox="0 0 24 24" width="1.15em" height="1.15em" style="vertical-align:-0.2em;" aria-label="SMS"><rect width="24" height="24" rx="5.5" fill="#34c759"/><path d="M12 5.2c-4.1 0-7.4 2.7-7.4 6.1 0 1.9 1 3.6 2.7 4.7-.2 1-.8 1.9-1.6 2.6 1.6-.1 3-.7 4.1-1.6.7.2 1.4.3 2.2.3 4.1 0 7.4-2.7 7.4-6.1S16.1 5.2 12 5.2z" fill="#fff"/></svg><br>SMS</div>
+      <div class="quick-menu-btn" onclick="quickSMS()">📱<br>SMS</div>
     </div>
     <button class="quick-menu-cancel" onclick="fecharQuickMenu()">Cancelar</button>
   </div>
@@ -1027,7 +1027,7 @@ body:has(#cli-ov) .modal-bg.open{z-index:10000;}
   <div class="postcall-title">Enviar mensagem?</div>
   <div class="postcall-btns">
     <button class="btn full" onclick="abrirTmplWA();fecharPostCall();" style="font-size:12px;">💬 WhatsApp</button>
-    <button class="btn full" onclick="abrirTmplSMS();fecharPostCall();" style="font-size:12px;"><svg class="ico-sms" viewBox="0 0 24 24" width="1.15em" height="1.15em" style="vertical-align:-0.2em;" aria-label="SMS"><rect width="24" height="24" rx="5.5" fill="#34c759"/><path d="M12 5.2c-4.1 0-7.4 2.7-7.4 6.1 0 1.9 1 3.6 2.7 4.7-.2 1-.8 1.9-1.6 2.6 1.6-.1 3-.7 4.1-1.6.7.2 1.4.3 2.2.3 4.1 0 7.4-2.7 7.4-6.1S16.1 5.2 12 5.2z" fill="#fff"/></svg> SMS</button>
+    <button class="btn full" onclick="abrirTmplSMS();fecharPostCall();" style="font-size:12px;">📱 SMS</button>
     <button class="btn full" onclick="abrirTmplEmail();fecharPostCall();" style="font-size:12px;">✉️ Email</button>
   </div>
 </div>
@@ -1035,7 +1035,7 @@ body:has(#cli-ov) .modal-bg.open{z-index:10000;}
 </div>
 
 <script>
-const ICO_SMS='<svg class="ico-sms" viewBox="0 0 24 24" width="1.15em" height="1.15em" style="vertical-align:-0.2em;" aria-label="SMS"><rect width="24" height="24" rx="5.5" fill="#34c759"/><path d="M12 5.2c-4.1 0-7.4 2.7-7.4 6.1 0 1.9 1 3.6 2.7 4.7-.2 1-.8 1.9-1.6 2.6 1.6-.1 3-.7 4.1-1.6.7.2 1.4.3 2.2.3 4.1 0 7.4-2.7 7.4-6.1S16.1 5.2 12 5.2z" fill="#fff"/></svg>';
+const ICO_SMS='📱';
 
 // ─── CHAVE DE ACESSO AO SERVIDOR ───
 // Fica só neste aparelho (localStorage). Nunca está no código publicado no GitHub.
@@ -1210,6 +1210,7 @@ function ehTipoEmpresaSocio(t){return ehTipoEmpresa(t)||t==='Sócio de Empresa'|
 // Notas do contacto no telemóvel: o ID (só em leads/opps MBP, nunca o modelo pretendido) + a origem do contacto
 // ─── TRATAMENTO E ALCUNHA (vão para os campos Prefixo e Alcunha do contacto; o nome do contacto não muda) ──
 const TRATAMENTOS=['Sr.','Sra.','Dr.','Dra.','Eng.','Eng.ª','Arq.','Arq.ª','Prof.','Prof.ª'];
+function nomeCardLead(l,escapar){const n=escapar?String(l.nome||'').replace(/&/g,'&amp;').replace(/</g,'&lt;'):l.nome;const t=tratLead(l);return t?t.replace(/</g,'&lt;')+' '+n:n;}
 function tratLead(l){return String(((l&&l.extras)||{}).tratamento||'').trim();}
 function alcLead(l){return String(((l&&l.extras)||{}).alcunha||'').trim();}
 // Alcunha no contacto: o iPhone mostra-a quando ligam ("Preferir alcunhas"), por isso leva o tratamento à frente
@@ -1836,8 +1837,8 @@ function fundirProcurar(srcId){
     </div>`).join(''):'<div style="font-size:12px;color:#999;">Nenhuma lead encontrada.</div>';
 }
 function nomeContactoGuardado(l){
-  const n=(l.notas||[]).filter(n=>/^📇 Contacto criado no telemóvel: /.test(String(n.texto||''))&&!/ligado ao contacto existente/.test(String(n.texto||'')));
-  return n.length?String(n[n.length-1].texto).replace(/^📇 Contacto criado no telemóvel: /,''):nomeContactoApp(l);
+  const n=(l.notas||[]).filter(n=>/^📇 Contacto (criado|renomeado) no telemóvel: /.test(String(n.texto||''))&&!/ligado ao contacto existente/.test(String(n.texto||'')));
+  return n.length?String(n[n.length-1].texto).replace(/^📇 Contacto (criado|renomeado) no telemóvel: /,''):nomeContactoApp(l);
 }
 function fundirNomeSugerido(src,alvo,parentesco){
   const base=nomeContactoGuardado(src),nome=String(src.nome||'').trim();
@@ -3352,7 +3353,7 @@ const SYNC_QUEUE_KEY='leads_sync_queue';
 // que chegue depois de uma mais recente (ex: a fila a reenviar uma cópia antiga depois de já teres fechado a lead).
 const DEV_ID=(()=>{try{let d=localStorage.getItem('dev_id');if(!d){d='d'+Date.now().toString(36)+Math.random().toString(36).slice(2,7);localStorage.setItem('dev_id',d);}return d;}catch(e){return 'd-sem-storage';}})();
 // Versão da app enviada em cada gravação: o servidor recusa gravações de versões antigas (com a falha das cópias antigas)
-const VERSAO_APP='2.4.22';
+const VERSAO_APP='2.4.27';
 // O número da versão no ecrã e no separador vem sempre daqui (antes estava escrito à mão e ficava para trás)
 (function(){const v='v'+VERSAO_APP;try{document.title='Leads MBP '+v;document.querySelectorAll('.app-version').forEach(e=>e.textContent=v+' 🔄');const b=document.getElementById('versao-btn');if(b)b.textContent='🔄 '+v;}catch(e){}})();
 function paraEnvio(lead,mud){const o={...lead,extras:{...((lead.extras&&typeof lead.extras==='object')?lead.extras:{}),_ts:lead._localTs||Date.now(),_dev:DEV_ID}};delete o._mudou;delete o._full;delete o._qver;if(mud)o._mudou=mud;o._ver=VERSAO_APP;return o;}
@@ -3740,7 +3741,7 @@ function cardHTML(l){
   const l3=seguinte+(inativo&&!atraso?`${seguinte?' · ':''}<span class="inat">sem atividade há ${diasSemNota} dias úteis</span>`:'');
   const ev=evDaLead(l);
   const direita=propPendente(l)?`<span class="lc-pp" title="${propPendCardTexto(l)}">${propPendCurto(l)}</span>`:bdg(l.estado);
-  return`<div class="lead-card lc2" id="card-${l.id}" style="--lc:${corTipoLead(l)};" onclick="abrirFicha('${String(l.id)}')">${alarmeCardLinha(l)}${tipoPorDefinirBadge(l)}${scCardLinha(l)}<div class="lc-l1"><div class="lead-name">${l.nome}${marcas}</div>${direita}</div>${trocaEtiqueta(l)?'<div>'+trocaEtiqueta(l)+'</div>':''}${ehGestoraFrota(l)&&nomeIntermediario(l)?`<div style="font-size:12px;font-weight:600;color:#b0306a;">🏢 ${esc(nomeIntermediario(l))}</div>`:''}${l2?`<div class="lc-l2">${l2}</div>`:''}${l3?`<div class="lc-l3">${l3}</div>`:''}${eventosPorConfirmar(l).map(e=>`<div style="margin-top:3px;font-size:11px;font-weight:700;color:#c0392b;">⏰ ${e.nome} de ${fmtDataHoraTD(e.dt)} — confirma se foi realizad${e.g}</div>`).join('')}${ev?(()=>{const i=evEstadoInfo(ev.estado);return `<div style="font-size:11px;font-weight:700;color:#7a4e08;margin-top:3px;">⭐ EVIP${ev.num} · <span style="color:${i[2]};">${i[1]}</span></div>`;})():''}</div>`;}
+  return`<div class="lead-card lc2" id="card-${l.id}" style="--lc:${corTipoLead(l)};" onclick="abrirFicha('${String(l.id)}')">${alarmeCardLinha(l)}${tipoPorDefinirBadge(l)}${scCardLinha(l)}<div class="lc-l1"><div class="lead-name">${nomeCardLead(l)}${marcas}</div>${direita}</div>${trocaEtiqueta(l)?'<div>'+trocaEtiqueta(l)+'</div>':''}${ehGestoraFrota(l)&&nomeIntermediario(l)?`<div style="font-size:12px;font-weight:600;color:#b0306a;">🏢 ${esc(nomeIntermediario(l))}</div>`:''}${l2?`<div class="lc-l2">${l2}</div>`:''}${l3?`<div class="lc-l3">${l3}</div>`:''}${eventosPorConfirmar(l).map(e=>`<div style="margin-top:3px;font-size:11px;font-weight:700;color:#c0392b;">⏰ ${e.nome} de ${fmtDataHoraTD(e.dt)} — confirma se foi realizad${e.g}</div>`).join('')}${ev?(()=>{const i=evEstadoInfo(ev.estado);return `<div style="font-size:11px;font-weight:700;color:#7a4e08;margin-top:3px;">⭐ EVIP${ev.num} · <span style="color:${i[2]};">${i[1]}</span></div>`;})():''}</div>`;}
 function toggleTambemMbp(id,ev){
   if(ev)ev.stopPropagation();
   const l=leads.find(x=>String(x.id)===String(id));if(!l)return;
@@ -4032,7 +4033,7 @@ function tarefaCardHTML(l){
   const ib='width:34px;height:34px;padding:0;border-radius:8px;border:1px solid #ddd;background:#fff;cursor:pointer;font-size:13px;flex-shrink:0;';
   return`<div class="lead-card lc2" id="card-${l.id}" style="--lc:${atraso?'#c0392b':'#8a8a8a'};">
     <div class="lc-l1" style="gap:6px;">
-      <div style="flex:1;min-width:0;"><div class="lead-name" style="user-select:text;-webkit-user-select:text;white-space:normal;">${l.nome}</div><div class="lc-l2" style="${atraso?'color:#a93226;font-weight:600;':''}">${l.follow_data?new Date(l.follow_data).toLocaleDateString('pt-PT'):''}${l.follow_hora?' às '+l.follow_hora:''}</div></div>
+      <div style="flex:1;min-width:0;"><div class="lead-name" style="user-select:text;-webkit-user-select:text;white-space:normal;">${nomeCardLead(l)}</div><div class="lc-l2" style="${atraso?'color:#a93226;font-weight:600;':''}">${l.follow_data?new Date(l.follow_data).toLocaleDateString('pt-PT'):''}${l.follow_hora?' às '+l.follow_hora:''}</div></div>
       <button onclick="toggleFixarTarefa('${l.id}')" title="${l.fixada?'Desafixar':'Fixar sempre visível'}" style="${ib}${l.fixada?'border-color:#b7770d;':''}">📌</button>
       <button onclick="abrirModalTarefa('${l.id}')" title="Editar" style="${ib}">✏️</button>
       <button onclick="concluirTarefa('${l.id}')" title="Marcar como feita" style="${ib}">✓</button>
@@ -4081,7 +4082,7 @@ function pesquisar(){
     const apagadasIds=new Set(apagadas.map(x=>String(x.id)));
     document.getElementById('lista-arquivo').innerHTML=r.length?r.map(l=>{
       const isAp=apagadasIds.has(String(l.id));
-      return`<div class="lead-card" ${!isAp?`onclick="abrirFicha('${l.id}')"`:''}><div class="lead-header"><div class="avatar" style="background:${corTipoLead(l)};">${ini(l.nome)}</div><div style="flex:1;min-width:0;"><div class="lead-name">${l.nome}</div><div class="lead-car">${l.carro||'—'}</div>${l.tipo_lead?`<div class="lead-meta">${l.tipo_lead}</div>`:''}</div>${bdg(l.estado)}</div><div class="lead-follow">${((l.notas&&l.notas.length?l.notas[l.notas.length-1].texto:'')||'').substring(0,60)}</div>${isAp?`<div style="margin-top:8px;display:flex;gap:8px;" onclick="event.stopPropagation();"><button onclick="restaurarLead('${l.id}')" class="btn" style="font-size:12px;padding:5px 10px;">↩ Restaurar</button><button onclick="apagarDefinitivamente('${l.id}')" class="btn" style="font-size:12px;padding:5px 10px;color:#c0392b;border-color:#c0392b;">🗑 Apagar definitivamente</button></div>`:''}${!isAp?`<div style="margin-top:8px;" onclick="event.stopPropagation();"><button onclick="reabrirLead('${l.id}')" class="btn" style="font-size:12px;padding:5px 10px;">↩ Reabrir</button></div>`:''}</div>`;
+      return`<div class="lead-card" ${!isAp?`onclick="abrirFicha('${l.id}')"`:''}><div class="lead-header"><div class="avatar" style="background:${corTipoLead(l)};">${ini(l.nome)}</div><div style="flex:1;min-width:0;"><div class="lead-name">${nomeCardLead(l)}</div><div class="lead-car">${l.carro||'—'}</div>${l.tipo_lead?`<div class="lead-meta">${l.tipo_lead}</div>`:''}</div>${bdg(l.estado)}</div><div class="lead-follow">${((l.notas&&l.notas.length?l.notas[l.notas.length-1].texto:'')||'').substring(0,60)}</div>${isAp?`<div style="margin-top:8px;display:flex;gap:8px;" onclick="event.stopPropagation();"><button onclick="restaurarLead('${l.id}')" class="btn" style="font-size:12px;padding:5px 10px;">↩ Restaurar</button><button onclick="apagarDefinitivamente('${l.id}')" class="btn" style="font-size:12px;padding:5px 10px;color:#c0392b;border-color:#c0392b;">🗑 Apagar definitivamente</button></div>`:''}${!isAp?`<div style="margin-top:8px;" onclick="event.stopPropagation();"><button onclick="reabrirLead('${l.id}')" class="btn" style="font-size:12px;padding:5px 10px;">↩ Reabrir</button></div>`:''}</div>`;
     }).join(''):`<div class="empty">Sem resultados para "${document.getElementById('search-input').value}"</div>`;
     return;
   }
@@ -4413,7 +4414,7 @@ function renderArquivo(){
     return`<div class="lead-card" ${!isAp?`onclick="abrirFicha('${l.id}')"`:''}> 
       <div class="lead-header">
         <div class="avatar" style="background:${corTipoLead(l)};">${ini(l.nome)}</div>
-        <div style="flex:1;min-width:0;"><div class="lead-name">${l.nome}</div><div class="lead-car">${l.carro||'—'}${l.data_apagada?' · Apagada '+l.data_apagada:''}</div>${l.tipo_lead?`<div class="lead-meta">${l.tipo_lead}</div>`:''}${ehFundida(l)&&fundidaEm(l)?`<div style="font-size:11px;color:#185FA5;font-weight:600;margin-top:2px;">${String(fundidaEm(l).texto).replace(/</g,'&lt;')}</div>`:''}</div>
+        <div style="flex:1;min-width:0;"><div class="lead-name">${nomeCardLead(l)}</div><div class="lead-car">${l.carro||'—'}${l.data_apagada?' · Apagada '+l.data_apagada:''}</div>${l.tipo_lead?`<div class="lead-meta">${l.tipo_lead}</div>`:''}${ehFundida(l)&&fundidaEm(l)?`<div style="font-size:11px;color:#185FA5;font-weight:600;margin-top:2px;">${String(fundidaEm(l).texto).replace(/</g,'&lt;')}</div>`:''}</div>
         ${ehFundida(l)?'<span class="badge" style="background:#eef3fb;color:#185FA5;">🔀 Fundida</span>':bdg(l.estado)}
       </div>
       <div class="lead-follow">${((l.notas&&l.notas.length?l.notas[l.notas.length-1].texto:'')||'').substring(0,60)}</div>
@@ -4590,7 +4591,7 @@ function renderBitrixPendente(){
     return`<div class="lead-card" onclick="abrirFicha('${l.id}')">
       <div class="lead-header">
         <div class="avatar" style="background:${corTipoLead(l)};">${ini(l.nome)}</div>
-        <div style="flex:1;min-width:0;"><div class="lead-name">${l.nome}</div><div class="lead-car">${l.carro||'—'}</div>${l.tipo_lead?`<div class="lead-meta">${l.tipo_lead}</div>`:''}</div>
+        <div style="flex:1;min-width:0;"><div class="lead-name">${nomeCardLead(l)}</div><div class="lead-car">${l.carro||'—'}</div>${l.tipo_lead?`<div class="lead-meta">${l.tipo_lead}</div>`:''}</div>
         ${bdg(l.estado)}
       </div>
       <div style="margin-top:6px;font-size:11px;font-weight:600;color:#b7770d;">⚠️ Bitrix pendente</div>
@@ -4641,7 +4642,7 @@ function renderTarefasConcluidas(){
     html+=`<div class="hoje-sep" style="background:#e8e4f8;color:#4a2d7a;margin-bottom:0;">🗓 AGENDADAS (futuro)</div>`+agendadas.map(l=>`<div class="lead-card">
       <div class="lead-header">
         <div class="avatar" style="background:#8a8a8a;">✓</div>
-        <div style="flex:1;min-width:0;"><div class="lead-name" style="user-select:text;-webkit-user-select:text;">${l.nome}</div><div class="lead-car">${l.follow_data?new Date(l.follow_data).toLocaleDateString('pt-PT'):''}${l.follow_hora?' · '+l.follow_hora:''}</div></div>
+        <div style="flex:1;min-width:0;"><div class="lead-name" style="user-select:text;-webkit-user-select:text;">${nomeCardLead(l)}</div><div class="lead-car">${l.follow_data?new Date(l.follow_data).toLocaleDateString('pt-PT'):''}${l.follow_hora?' · '+l.follow_hora:''}</div></div>
         <button onclick="abrirModalTarefa('${l.id}')" class="btn sm" title="Editar">✏️</button>
       </div>
       <div style="margin-top:6px;text-align:right;"><button onclick="apagarTarefa('${l.id}')" style="background:none;border:none;color:#ccc;cursor:pointer;font-size:11px;">Apagar</button></div>
@@ -4651,7 +4652,7 @@ function renderTarefasConcluidas(){
   html+=feitas.length?feitas.map(l=>`<div class="lead-card">
     <div class="lead-header">
       <div class="avatar" style="background:#8a8a8a;">✓</div>
-      <div style="flex:1;min-width:0;"><div class="lead-name" style="text-decoration:line-through;color:#999;user-select:text;-webkit-user-select:text;">${l.nome}</div><div class="lead-car">${l.follow_data?new Date(l.follow_data).toLocaleDateString('pt-PT'):''}${l.follow_hora?' · '+l.follow_hora:''}</div></div>
+      <div style="flex:1;min-width:0;"><div class="lead-name" style="text-decoration:line-through;color:#999;user-select:text;-webkit-user-select:text;">${nomeCardLead(l)}</div><div class="lead-car">${l.follow_data?new Date(l.follow_data).toLocaleDateString('pt-PT'):''}${l.follow_hora?' · '+l.follow_hora:''}</div></div>
       <button onclick="reabrirTarefa('${l.id}')" class="btn sm" title="Repor como pendente">↩</button>
     </div>
     <div style="margin-top:6px;text-align:right;"><button onclick="apagarTarefa('${l.id}')" style="background:none;border:none;color:#ccc;cursor:pointer;font-size:11px;">Apagar</button></div>
@@ -4683,7 +4684,7 @@ function renderEntregas(){
     return `<div class="lead-card" onclick="abrirFicha('${l.id}');abrirModalEntrega('${l.id}');" style="${atrasada?'border-left:3px solid #c0392b;':''}">${alarmeCardLinha(l)}
       <div class="lead-header">
         <div class="avatar" style="background:${corTipoLead(l)};">${ini(l.nome)}</div>
-        <div style="flex:1;min-width:0;"><div class="lead-name">${l.nome}${(()=>{const tn=String(((l.fecho_info||{}).titular||{}).nome||'').trim();return tn&&tn.toLowerCase()!==String(l.nome||'').trim().toLowerCase()?`<span style="font-weight:600;color:#666;font-size:13px;"> · ${tn.replace(/</g,'&lt;')}</span>`:'';})()}</div>${trocaEtiqueta(l)?'<div>'+trocaEtiqueta(l)+'</div>':''}${ehGestoraFrota(l)&&nomeIntermediario(l)?`<div style="font-size:12px;font-weight:600;color:#b0306a;">🏢 ${String(nomeIntermediario(l)).replace(/</g,'&lt;')}</div>`:''}<div class="lead-car">${ei.modelo||l.carro||'—'}</div></div>
+        <div style="flex:1;min-width:0;"><div class="lead-name">${nomeCardLead(l)}${(()=>{const tn=String(((l.fecho_info||{}).titular||{}).nome||'').trim();return tn&&tn.toLowerCase()!==String(l.nome||'').trim().toLowerCase()?`<span style="font-weight:600;color:#666;font-size:13px;"> · ${tn.replace(/</g,'&lt;')}</span>`:'';})()}</div>${trocaEtiqueta(l)?'<div>'+trocaEtiqueta(l)+'</div>':''}${ehGestoraFrota(l)&&nomeIntermediario(l)?`<div style="font-size:12px;font-weight:600;color:#b0306a;">🏢 ${String(nomeIntermediario(l)).replace(/</g,'&lt;')}</div>`:''}<div class="lead-car">${ei.modelo||l.carro||'—'}</div></div>
         ${ei.tipo_entrega?`<span class="badge badge-warm">${tipoUsadoLbl(ei.tipo_entrega,ei.usado_tipo)}</span>`:'<span class="badge">Por definir</span>'}
       </div>
       <div class="lead-follow" style="${atrasada?'color:#c0392b;font-weight:600;':''}">
@@ -5877,7 +5878,7 @@ function abrirModalEntrega(id){
         <div class="action-grid-4" id="en-action-btns" style="margin:0;">
           <button onclick="abrirEscolhaLigar('${l.id}')" class="action-btn" title="Ligar"><span>📞</span></button>
           <button onclick="abrirTmplWA()" class="action-btn" title="WhatsApp"><span>💬</span></button>
-          <button onclick="abrirTmplSMS()" class="action-btn" title="SMS"><span><svg class="ico-sms" viewBox="0 0 24 24" width="1.15em" height="1.15em" style="vertical-align:-0.2em;" aria-label="SMS"><rect width="24" height="24" rx="5.5" fill="#34c759"/><path d="M12 5.2c-4.1 0-7.4 2.7-7.4 6.1 0 1.9 1 3.6 2.7 4.7-.2 1-.8 1.9-1.6 2.6 1.6-.1 3-.7 4.1-1.6.7.2 1.4.3 2.2.3 4.1 0 7.4-2.7 7.4-6.1S16.1 5.2 12 5.2z" fill="#fff"/></svg></span></button>
+          <button onclick="abrirTmplSMS()" class="action-btn" title="SMS"><span>📱</span></button>
           <button onclick="abrirTmplEmail()" class="action-btn" title="Email"><span>✉️</span></button>
         </div>
         <button class="action-btn" onclick="abrirNovoAlarme('${l.id}',event)" title="Criar alarme" style="padding:5px 9px;font-size:15px;border-radius:8px;">🚨</button>
@@ -6278,7 +6279,7 @@ function abrirModalEntrega(id){
     <!-- GRUPO F — coluna central grande -->
     <div class="ffield entrega-full"><label class="flabel">Observações</label><textarea class="finput" id="en-obs" style="height:70px;">${ei.observacoes||''}</textarea></div>
     <button class="btn primary full entrega-full" id="en-guardar-btn" onclick="guardarEntrega('${l.id}')" style="margin-bottom:.5rem;">✓ Guardar</button>
-    ${(ei.data)?`<div class="entrega-full" style="display:flex;gap:6px;margin-bottom:.75rem;"><button onclick="atalhoAgendamento('wa','entrega')" class="btn sm" style="flex:1;border-color:#1e7a4a;color:#1e7a4a;">💬 WhatsApp</button><button onclick="atalhoAgendamento('sms','entrega')" class="btn sm" style="flex:1;"><svg class="ico-sms" viewBox="0 0 24 24" width="1.15em" height="1.15em" style="vertical-align:-0.2em;" aria-label="SMS"><rect width="24" height="24" rx="5.5" fill="#34c759"/><path d="M12 5.2c-4.1 0-7.4 2.7-7.4 6.1 0 1.9 1 3.6 2.7 4.7-.2 1-.8 1.9-1.6 2.6 1.6-.1 3-.7 4.1-1.6.7.2 1.4.3 2.2.3 4.1 0 7.4-2.7 7.4-6.1S16.1 5.2 12 5.2z" fill="#fff"/></svg> SMS</button><button onclick="atalhoAgendamento('email','entrega')" class="btn sm" style="flex:1;">✉️ Email</button></div>`:''}
+    ${(ei.data)?`<div class="entrega-full" style="display:flex;gap:6px;margin-bottom:.75rem;"><button onclick="atalhoAgendamento('wa','entrega')" class="btn sm" style="flex:1;border-color:#1e7a4a;color:#1e7a4a;">💬 WhatsApp</button><button onclick="atalhoAgendamento('sms','entrega')" class="btn sm" style="flex:1;">📱 SMS</button><button onclick="atalhoAgendamento('email','entrega')" class="btn sm" style="flex:1;">✉️ Email</button></div>`:''}
     <button class="btn full entrega-full" style="color:#1e7a4a;margin-bottom:1rem;" onclick="marcarEntregue('${l.id}')">✓ Marcar como Entregue</button>
     <div class="entrega-full" style="margin-bottom:2rem;">${historicoEntregaHTML(l)}</div>
   `;
@@ -7177,7 +7178,7 @@ function pvCartao(x,compacto){
   const entregueEm=pvDataEntrega(l);
   return `<div class="lead-card" style="${atraso?'border-left:3px solid #c0392b;':hoje?'border-left:3px solid #b7770d;':''}" onclick="document.getElementById('pv-ov')?.remove();abrirFicha('${String(l.id)}')">
     <div class="lead-header"><div class="avatar" style="background:${corTipoLead(l)};">${ini(l.nome)}</div>
-      <div style="flex:1;min-width:0;"><div class="lead-name">${esc(l.nome)}</div><div class="lead-car">${esc(ei.modelo||l.carro||'—')}${entregueEm?' · entregue a '+fmtDiaPt(entregueEm):''}</div></div>
+      <div style="flex:1;min-width:0;"><div class="lead-name">${nomeCardLead(l,true)}</div><div class="lead-car">${esc(ei.modelo||l.carro||'—')}${entregueEm?' · entregue a '+fmtDiaPt(entregueEm):''}</div></div>
       <span class="badge ${atraso?'badge-hot':'badge-warm'}">${atraso?'Em atraso':hoje?'Hoje':fmtDiaPt(f.data)}</span></div>
     ${f.motivo?`<div style="font-size:12px;color:#7a4e08;margin-top:4px;">📌 ${esc(f.motivo)}</div>`:''}
     <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px;" onclick="event.stopPropagation();">
@@ -7481,7 +7482,7 @@ function renderReunioesExtra(l){
     <div style="display:flex;gap:6px;margin-top:8px;flex-wrap:wrap;">
       <button onclick="outlookReuniaoExtra('${l.id}',${i})" class="btn" style="font-size:12px;padding:5px 10px;border-color:#185FA5;color:#185FA5;">📅 Outlook</button>
       <button onclick="msgReuniaoExtra('${l.id}',${i},'wa')" class="btn sm" style="border-color:#1e7a4a;color:#1e7a4a;">💬 WhatsApp</button>
-      <button onclick="msgReuniaoExtra('${l.id}',${i},'sms')" class="btn sm"><svg class="ico-sms" viewBox="0 0 24 24" width="1.15em" height="1.15em" style="vertical-align:-0.2em;" aria-label="SMS"><rect width="24" height="24" rx="5.5" fill="#34c759"/><path d="M12 5.2c-4.1 0-7.4 2.7-7.4 6.1 0 1.9 1 3.6 2.7 4.7-.2 1-.8 1.9-1.6 2.6 1.6-.1 3-.7 4.1-1.6.7.2 1.4.3 2.2.3 4.1 0 7.4-2.7 7.4-6.1S16.1 5.2 12 5.2z" fill="#fff"/></svg> SMS</button>
+      <button onclick="msgReuniaoExtra('${l.id}',${i},'sms')" class="btn sm">📱 SMS</button>
       <button onclick="msgReuniaoExtra('${l.id}',${i},'email')" class="btn sm">✉️ Email</button>
       <button onclick="cancelarReuniaoExtra('${l.id}',${i})" class="btn" style="font-size:12px;padding:5px 10px;color:#c0392b;">🗑 Cancelar</button>
     </div></div>`).join('');
@@ -7506,7 +7507,7 @@ function cancelarReuniaoExtra(id,i){
 function renderReuniao(l){
   if(l.reuniao_data){
     const dt=new Date(l.reuniao_data);const dtStr=dt.toLocaleDateString('pt-PT')+' '+dt.toLocaleTimeString('pt-PT',{hour:'2-digit',minute:'2-digit'});
-    return`<div class="nota-block"><div class="nota-meta">📅 ${dtStr}${l.reuniao_local?' · '+l.reuniao_local:''}</div><div class="nota-text">${l.reuniao_notas||''}</div><div style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap;"><button id="btn-ics-reun-${l.id}" onclick="outlookReuniao('${l.id}')" class="btn" style="font-size:12px;padding:5px 10px;border-color:#185FA5;color:#185FA5;">📅 Outlook</button><button onclick="confirmarReuniao('${l.id}')" class="btn" style="font-size:12px;padding:5px 10px;border-color:#2e7d32;color:#2e7d32;">✅ Realizada</button><button onclick="naoRealizadaReuniao('${l.id}')" class="btn" style="font-size:12px;padding:5px 10px;border-color:#c0392b;color:#c0392b;">❌ Não realizada</button><button onclick="abrirModalReuniao('${l.id}')" class="btn" style="font-size:12px;padding:5px 10px;">✏️ Editar</button><button onclick="cancelarReuniao('${l.id}')" class="btn" style="font-size:12px;padding:5px 10px;color:#c0392b;">🗑 Cancelar</button></div><div style="display:flex;gap:6px;margin-top:6px;"><button onclick="_reuniaoMsgAlvo=null;atalhoAgendamento('wa','reuniao')" class="btn sm" style="flex:1;border-color:#1e7a4a;color:#1e7a4a;">💬 WhatsApp</button><button onclick="_reuniaoMsgAlvo=null;atalhoAgendamento('sms','reuniao')" class="btn sm" style="flex:1;"><svg class="ico-sms" viewBox="0 0 24 24" width="1.15em" height="1.15em" style="vertical-align:-0.2em;" aria-label="SMS"><rect width="24" height="24" rx="5.5" fill="#34c759"/><path d="M12 5.2c-4.1 0-7.4 2.7-7.4 6.1 0 1.9 1 3.6 2.7 4.7-.2 1-.8 1.9-1.6 2.6 1.6-.1 3-.7 4.1-1.6.7.2 1.4.3 2.2.3 4.1 0 7.4-2.7 7.4-6.1S16.1 5.2 12 5.2z" fill="#fff"/></svg> SMS</button><button onclick="_reuniaoMsgAlvo=null;atalhoAgendamento('email','reuniao')" class="btn sm" style="flex:1;">✉️ Email</button></div></div>`;
+    return`<div class="nota-block"><div class="nota-meta">📅 ${dtStr}${l.reuniao_local?' · '+l.reuniao_local:''}</div><div class="nota-text">${l.reuniao_notas||''}</div><div style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap;"><button id="btn-ics-reun-${l.id}" onclick="outlookReuniao('${l.id}')" class="btn" style="font-size:12px;padding:5px 10px;border-color:#185FA5;color:#185FA5;">📅 Outlook</button><button onclick="confirmarReuniao('${l.id}')" class="btn" style="font-size:12px;padding:5px 10px;border-color:#2e7d32;color:#2e7d32;">✅ Realizada</button><button onclick="naoRealizadaReuniao('${l.id}')" class="btn" style="font-size:12px;padding:5px 10px;border-color:#c0392b;color:#c0392b;">❌ Não realizada</button><button onclick="abrirModalReuniao('${l.id}')" class="btn" style="font-size:12px;padding:5px 10px;">✏️ Editar</button><button onclick="cancelarReuniao('${l.id}')" class="btn" style="font-size:12px;padding:5px 10px;color:#c0392b;">🗑 Cancelar</button></div><div style="display:flex;gap:6px;margin-top:6px;"><button onclick="_reuniaoMsgAlvo=null;atalhoAgendamento('wa','reuniao')" class="btn sm" style="flex:1;border-color:#1e7a4a;color:#1e7a4a;">💬 WhatsApp</button><button onclick="_reuniaoMsgAlvo=null;atalhoAgendamento('sms','reuniao')" class="btn sm" style="flex:1;">📱 SMS</button><button onclick="_reuniaoMsgAlvo=null;atalhoAgendamento('email','reuniao')" class="btn sm" style="flex:1;">✉️ Email</button></div></div>`;
   }
   if(l.reuniao_realizada)return`<div class="nota-block"><div class="nota-meta">✅ Reunião realizada</div><div class="nota-text">${l.reuniao_notas||''}</div></div>`;
   return`<p style="font-size:13px;color:#888;margin-bottom:.75rem;">Sem reunião agendada</p>`;
@@ -8050,7 +8051,7 @@ function _renderFichaBase(l){
     const reuniaoAindaActiva=ehAgendReuniao&&l.reuniao_data&&n.texto.includes(l.reuniao_data);
     const atalhosAgend=(ehAgendTD||reuniaoAindaActiva)?`<div style="display:flex;gap:6px;margin-top:6px;flex-wrap:wrap;">
       <button onclick="atalhoAgendamento('wa','${ehAgendTD?'td':'reuniao'}')" class="btn sm" style="flex:1;border-color:#1e7a4a;color:#1e7a4a;">💬</button>
-      <button onclick="atalhoAgendamento('sms','${ehAgendTD?'td':'reuniao'}')" class="btn sm" style="flex:1;"><svg class="ico-sms" viewBox="0 0 24 24" width="1.15em" height="1.15em" style="vertical-align:-0.2em;" aria-label="SMS"><rect width="24" height="24" rx="5.5" fill="#34c759"/><path d="M12 5.2c-4.1 0-7.4 2.7-7.4 6.1 0 1.9 1 3.6 2.7 4.7-.2 1-.8 1.9-1.6 2.6 1.6-.1 3-.7 4.1-1.6.7.2 1.4.3 2.2.3 4.1 0 7.4-2.7 7.4-6.1S16.1 5.2 12 5.2z" fill="#fff"/></svg></button>
+      <button onclick="atalhoAgendamento('sms','${ehAgendTD?'td':'reuniao'}')" class="btn sm" style="flex:1;">📱</button>
       <button onclick="atalhoAgendamento('email','${ehAgendTD?'td':'reuniao'}')" class="btn sm" style="flex:1;">✉️</button>
       <button onclick="${ehAgendTD?`outlookTD('${l.id}')`:`outlookReuniao('${l.id}')`}" class="btn sm" style="flex:1;border-color:#185FA5;color:#185FA5;">📅</button>
       ${reuniaoAindaActiva?`<button onclick="confirmarReuniao('${l.id}')" class="btn sm" style="flex:1;border-color:#2e7d32;color:#2e7d32;">✅ Realizada</button><button onclick="naoRealizadaReuniao('${l.id}')" class="btn sm" style="flex:1;border-color:#c0392b;color:#c0392b;">❌ Não realizada</button>`:''}
@@ -8137,7 +8138,7 @@ function _renderFichaBase(l){
         </div>
         <div class="ficha-sub">${l.opp_id?l.opp_id+(subInfo?' · '+subInfo:''):(subInfo||'')}</div>
       </div>
-      <div class="hero-contact"><button onclick="abrirEscolhaLigar('${l.id}')" title="Ligar" aria-label="Ligar"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2"/></svg></button><button onclick="abrirTmplWA()" title="WhatsApp" aria-label="WhatsApp"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 21l1.6-4.4A8.5 8.5 0 1 1 8 20z"/><path d="M9 9.5c.3 1.6 1.9 3.6 4 4.4l1.2-1.1 1.8.8c0 .9-.7 1.7-1.6 1.7-2.8-.2-6.2-3.6-6.4-6.4 0-.9.8-1.6 1.7-1.6l.8 1.8z"/></svg></button><button onclick="abrirTmplSMS()" title="SMS" aria-label="SMS"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><rect width="24" height="24" rx="5.5" fill="#34c759"/><path d="M12 5.2c-4.1 0-7.4 2.7-7.4 6.1 0 1.9 1 3.6 2.7 4.7-.2 1-.8 1.9-1.6 2.6 1.6-.1 3-.7 4.1-1.6.7.2 1.4.3 2.2.3 4.1 0 7.4-2.7 7.4-6.1S16.1 5.2 12 5.2z" fill="#fff"/></svg></button><button onclick="abrirTmplEmail()" title="Email" aria-label="Email"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg></button></div>
+      <div class="hero-contact"><button onclick="abrirEscolhaLigar('${l.id}')" title="Ligar" aria-label="Ligar"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2"/></svg></button><button onclick="abrirTmplWA()" title="WhatsApp" aria-label="WhatsApp"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 21l1.6-4.4A8.5 8.5 0 1 1 8 20z"/><path d="M9 9.5c.3 1.6 1.9 3.6 4 4.4l1.2-1.1 1.8.8c0 .9-.7 1.7-1.6 1.7-2.8-.2-6.2-3.6-6.4-6.4 0-.9.8-1.6 1.7-1.6l.8 1.8z"/></svg></button><button onclick="abrirTmplSMS()" title="SMS" aria-label="SMS"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6.5" y="2.5" width="11" height="19" rx="2.6"/><path d="M10.5 18.3h3"/></svg></button><button onclick="abrirTmplEmail()" title="Email" aria-label="Email"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg></button></div>
       </div>
     </div>
 
@@ -8177,7 +8178,7 @@ function _renderFichaBase(l){
     <div class="action-grid-4" id="ficha-action-btns">
       <button onclick="abrirEscolhaLigar('${l.id}')" class="action-btn ab-ic" title="Ligar" aria-label="Ligar"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2"/></svg></button>
       <button onclick="abrirTmplWA()" class="action-btn ab-ic" title="WhatsApp" aria-label="WhatsApp"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 21l1.6-4.4A8.5 8.5 0 1 1 8 20z"/><path d="M9 9.5c.3 1.6 1.9 3.6 4 4.4l1.2-1.1 1.8.8c0 .9-.7 1.7-1.6 1.7-2.8-.2-6.2-3.6-6.4-6.4 0-.9.8-1.6 1.7-1.6l.8 1.8z"/></svg></button>
-      <button onclick="abrirTmplSMS()" class="action-btn ab-ic" title="SMS" aria-label="SMS"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><rect width="24" height="24" rx="5.5" fill="#34c759"/><path d="M12 5.2c-4.1 0-7.4 2.7-7.4 6.1 0 1.9 1 3.6 2.7 4.7-.2 1-.8 1.9-1.6 2.6 1.6-.1 3-.7 4.1-1.6.7.2 1.4.3 2.2.3 4.1 0 7.4-2.7 7.4-6.1S16.1 5.2 12 5.2z" fill="#fff"/></svg></button>
+      <button onclick="abrirTmplSMS()" class="action-btn ab-ic" title="SMS" aria-label="SMS"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6.5" y="2.5" width="11" height="19" rx="2.6"/><path d="M10.5 18.3h3"/></svg></button>
       <button onclick="abrirTmplEmail()" class="action-btn ab-ic" title="Email" aria-label="Email"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg></button>
     </div>
 
@@ -8302,7 +8303,7 @@ function _renderFichaBase(l){
           +'<button onclick="guardarTD(&#39;'+l.id+'&#39;)" class="btn primary full" style="font-size:13px;">Guardar</button>'
           +'<button id="btn-ics-td-'+l.id+'" onclick="outlookTD(&#39;'+l.id+'&#39;)" class="btn" style="'+outlookStyle+'">📅 Outlook</button>'
           +'</div>'
-          +(l.td_agendado?'<div style="display:flex;gap:6px;margin-top:2px;"><button onclick="atalhoAgendamento(&#39;wa&#39;,&#39;td&#39;)" class="btn sm" style="flex:1;border-color:#1e7a4a;color:#1e7a4a;">💬 WhatsApp</button><button onclick="atalhoAgendamento(&#39;sms&#39;,&#39;td&#39;)" class="btn sm" style="flex:1;"><svg class="ico-sms" viewBox="0 0 24 24" width="1.15em" height="1.15em" style="vertical-align:-0.2em;" aria-label="SMS"><rect width="24" height="24" rx="5.5" fill="#34c759"/><path d="M12 5.2c-4.1 0-7.4 2.7-7.4 6.1 0 1.9 1 3.6 2.7 4.7-.2 1-.8 1.9-1.6 2.6 1.6-.1 3-.7 4.1-1.6.7.2 1.4.3 2.2.3 4.1 0 7.4-2.7 7.4-6.1S16.1 5.2 12 5.2z" fill="#fff"/></svg> SMS</button><button onclick="atalhoAgendamento(&#39;email&#39;,&#39;td&#39;)" class="btn sm" style="flex:1;">✉️ Email</button></div>':'')
+          +(l.td_agendado?'<div style="display:flex;gap:6px;margin-top:2px;"><button onclick="atalhoAgendamento(&#39;wa&#39;,&#39;td&#39;)" class="btn sm" style="flex:1;border-color:#1e7a4a;color:#1e7a4a;">💬 WhatsApp</button><button onclick="atalhoAgendamento(&#39;sms&#39;,&#39;td&#39;)" class="btn sm" style="flex:1;">📱 SMS</button><button onclick="atalhoAgendamento(&#39;email&#39;,&#39;td&#39;)" class="btn sm" style="flex:1;">✉️ Email</button></div>':'')
           +(l.td_agendado?'<div style="display:flex;gap:6px;margin-top:2px;"><button onclick="confirmarTD(&#39;'+l.id+'&#39;)" class="btn sm" style="flex:1;border-color:#2e7d32;color:#2e7d32;">✅ Realizado</button><button onclick="naoRealizadoTD(&#39;'+l.id+'&#39;)" class="btn sm" style="flex:1;border-color:#c0392b;color:#c0392b;">❌ Não realizado</button></div>':'')
           +(tdAberto?'<button onclick="cancelarTD(&#39;'+l.id+'&#39;)" class="btn" style="font-size:12px;color:#c0392b;border-color:#c0392b;margin-top:2px;">🗑 Remover Test Drive</button>':'')
           +'</div>';
@@ -8312,7 +8313,7 @@ function _renderFichaBase(l){
       return temTD ? tdColSecao : '';
     })()}
     ${col(l.id+'-reun','REUNIÃO',(l.reunioes_extra&&l.reunioes_extra.length)?String(l.reunioes_extra.length+1):'',`${renderReuniao(l)}${renderReunioesExtra(l)}<button onclick="abrirModalReuniao('${l.id}',${l.reuniao_data?'true':'false'})" class="btn sm" style="margin-top:6px;">${l.reuniao_data?'+ Outra reunião':'+ Agendar reunião'}</button>`)}
-    ${(()=>{const e=entregaEfetiva(l);return e.tipo_entrega||e.data;})()?col(l.id+'-entrega','ENTREGA',(l.entrega_info||{}).entregue?'✅':'',`<div style="display:flex;align-items:center;gap:8px;margin-bottom:8px;font-weight:600;font-size:13.5px;">${l.nome}<span onclick="criarLeadMartelada('${l.id}',event)" style="cursor:pointer;opacity:${l.martelada_gerada?'.95':'.35'};font-size:14px;" title="Criar lead #">🔨</span></div>${renderEntregaResumo(l)}<div style="display:flex;gap:6px;margin-top:6px;"><button onclick="abrirModalEntrega('${l.id}')" class="btn sm" style="flex:1;">✏️ Editar entrega</button><button onclick="adicionarNovaPrevisao('${l.id}',event)" class="btn sm" style="flex:1;">🔁 Nova previsão</button></div>${((l.entrega_info||{}).data&&!(l.entrega_info||{}).entregue)?`<div style="display:flex;gap:6px;margin-top:6px;"><button onclick="atalhoAgendamento('wa','entrega')" class="btn sm" style="flex:1;border-color:#1e7a4a;color:#1e7a4a;">💬 WhatsApp</button><button onclick="atalhoAgendamento('sms','entrega')" class="btn sm" style="flex:1;"><svg class="ico-sms" viewBox="0 0 24 24" width="1.15em" height="1.15em" style="vertical-align:-0.2em;" aria-label="SMS"><rect width="24" height="24" rx="5.5" fill="#34c759"/><path d="M12 5.2c-4.1 0-7.4 2.7-7.4 6.1 0 1.9 1 3.6 2.7 4.7-.2 1-.8 1.9-1.6 2.6 1.6-.1 3-.7 4.1-1.6.7.2 1.4.3 2.2.3 4.1 0 7.4-2.7 7.4-6.1S16.1 5.2 12 5.2z" fill="#fff"/></svg> SMS</button><button onclick="atalhoAgendamento('email','entrega')" class="btn sm" style="flex:1;">✉️ Email</button></div>`:''}`):''}
+    ${(()=>{const e=entregaEfetiva(l);return e.tipo_entrega||e.data;})()?col(l.id+'-entrega','ENTREGA',(l.entrega_info||{}).entregue?'✅':'',`<div style="display:flex;align-items:center;gap:8px;margin-bottom:8px;font-weight:600;font-size:13.5px;">${l.nome}<span onclick="criarLeadMartelada('${l.id}',event)" style="cursor:pointer;opacity:${l.martelada_gerada?'.95':'.35'};font-size:14px;" title="Criar lead #">🔨</span></div>${renderEntregaResumo(l)}<div style="display:flex;gap:6px;margin-top:6px;"><button onclick="abrirModalEntrega('${l.id}')" class="btn sm" style="flex:1;">✏️ Editar entrega</button><button onclick="adicionarNovaPrevisao('${l.id}',event)" class="btn sm" style="flex:1;">🔁 Nova previsão</button></div>${((l.entrega_info||{}).data&&!(l.entrega_info||{}).entregue)?`<div style="display:flex;gap:6px;margin-top:6px;"><button onclick="atalhoAgendamento('wa','entrega')" class="btn sm" style="flex:1;border-color:#1e7a4a;color:#1e7a4a;">💬 WhatsApp</button><button onclick="atalhoAgendamento('sms','entrega')" class="btn sm" style="flex:1;">📱 SMS</button><button onclick="atalhoAgendamento('email','entrega')" class="btn sm" style="flex:1;">✉️ Email</button></div>`:''}`):''}
     ${(()=>{
       // TD sem agendamento — aparece aqui em baixo
       const temTD=!!(l.td_agendado||l.td_pedido);
@@ -8390,7 +8391,7 @@ function _renderFichaBase(l){
       </div>
 
       <div class="dcol">
-      ${obsCampoFicha(l,'nome')}${obsCampoFicha(l,'tipo_lead')}${obsCampoFicha(l,'opp_id')}
+      ${histDadosFicha(l)}${obsCampoFicha(l,'nome')}${obsCampoFicha(l,'tipo_lead')}${obsCampoFicha(l,'opp_id')}
       ${cr('Tipo',l.tipo)}${obsCampoFicha(l,'tipo')}
       ${crTel(l.tel_categoria?'Telemóvel ('+l.tel_categoria+')':'Telemóvel',l.tel)}${obsCampoFicha(l,'tel')}
       ${(l.telefones_adicionais&&l.telefones_adicionais.length)?l.telefones_adicionais.map(t=>crTel(t.nota?'Tel. ('+t.nota+')':'Tel. adicional',t.tel)).join(''):''}
@@ -8485,7 +8486,7 @@ function mostrarSugestao(l,p){
   const cont=document.getElementById('sugestao-cont-'+l.id);if(!cont)return;
   const acoes={
     wa:`<button onclick="abrirTmplWA();fecharSugestao('${l.id}')" class="btn sm" style="border-color:#1e7a4a;color:#1e7a4a;">💬 WhatsApp</button>`,
-    sms:`<button onclick="abrirTmplSMS();fecharSugestao('${l.id}')" class="btn sm" style="border-color:#1e7a4a;color:#1e7a4a;"><svg class="ico-sms" viewBox="0 0 24 24" width="1.15em" height="1.15em" style="vertical-align:-0.2em;" aria-label="SMS"><rect width="24" height="24" rx="5.5" fill="#34c759"/><path d="M12 5.2c-4.1 0-7.4 2.7-7.4 6.1 0 1.9 1 3.6 2.7 4.7-.2 1-.8 1.9-1.6 2.6 1.6-.1 3-.7 4.1-1.6.7.2 1.4.3 2.2.3 4.1 0 7.4-2.7 7.4-6.1S16.1 5.2 12 5.2z" fill="#fff"/></svg> SMS</button>`,
+    sms:`<button onclick="abrirTmplSMS();fecharSugestao('${l.id}')" class="btn sm" style="border-color:#1e7a4a;color:#1e7a4a;">📱 SMS</button>`,
     email:`<button onclick="abrirTmplEmail();fecharSugestao('${l.id}')" class="btn sm" style="border-color:#1e7a4a;color:#1e7a4a;">✉️ Email</button>`,
     proposta:`<button onclick="abrirModalProposta('${l.id}');fecharSugestao('${l.id}')" class="btn sm" style="border-color:#1e7a4a;color:#1e7a4a;">📄 Proposta</button>`,
     followup:'',nenhuma:''
@@ -9468,7 +9469,7 @@ function pedirConfirmacaoCliente(id,agendType){
     <div style="font-size:13px;color:#555;margin-top:6px;">Envia ao cliente a confirmação ${daNome}, com data, hora e local.</div>
     <div style="display:flex;gap:8px;margin-top:.9rem;">
       <button class="btn" style="flex:1;border-color:#1e7a4a;color:#1e7a4a;" onclick="confirmacaoClienteVia('${String(l.id)}','${agendType}','wa')">💬 WhatsApp</button>
-      <button class="btn" style="flex:1;" onclick="confirmacaoClienteVia('${String(l.id)}','${agendType}','sms')"><svg class="ico-sms" viewBox="0 0 24 24" width="1.15em" height="1.15em" style="vertical-align:-0.2em;" aria-label="SMS"><rect width="24" height="24" rx="5.5" fill="#34c759"/><path d="M12 5.2c-4.1 0-7.4 2.7-7.4 6.1 0 1.9 1 3.6 2.7 4.7-.2 1-.8 1.9-1.6 2.6 1.6-.1 3-.7 4.1-1.6.7.2 1.4.3 2.2.3 4.1 0 7.4-2.7 7.4-6.1S16.1 5.2 12 5.2z" fill="#fff"/></svg> SMS</button>
+      <button class="btn" style="flex:1;" onclick="confirmacaoClienteVia('${String(l.id)}','${agendType}','sms')">📱 SMS</button>
       <button class="btn" style="flex:1;" onclick="confirmacaoClienteVia('${String(l.id)}','${agendType}','email')">✉️ Email</button>
     </div>
     <div style="display:flex;gap:8px;margin-top:8px;">
@@ -10027,6 +10028,7 @@ function guardarEditar(){
   const telPrincAntes=telContactoApp(l.tel),emailPrincAntes=String(l.email||'').trim().toLowerCase();
   const pessoasAntes=(l.pessoas_adicionais||[]).map(p=>String(p.nome||'').trim().toLowerCase()+'|'+telContactoApp(p.tel||'')+'|'+String(p.email||'').trim().toLowerCase());
   const dadosCtAntes={prefixo:tratLead(l),alcunha:alcunhaContacto(tratLead(l),alcLead(l)),pessoas:pessoasNotaTexto(l)};
+  const nomeAntesEd=String(l.nome||'').trim();
   l.nome=g('ed-nome').value.trim()||l.nome;
   {if(!l.extras||typeof l.extras!=='object')l.extras={};const tr=tratLer(g('ed-trat')),al=(g('ed-alcunha')?.value||'').trim();
    if(tr)l.extras.tratamento=tr;else delete l.extras.tratamento;if(al)l.extras.alcunha=al;else delete l.extras.alcunha;}
@@ -10105,12 +10107,21 @@ function guardarEditar(){
   const emailRemovido=emailPrincAntes&&!depois.emails.includes(emailPrincAntes)?emailPrincAntes:'';
   const pessoasNovas=(l.pessoas_adicionais||[]).filter(p=>(p.tel||p.email)&&!pessoasAntes.includes(String(p.nome||'').trim().toLowerCase()+'|'+telContactoApp(p.tel||'')+'|'+String(p.email||'').trim().toLowerCase()));
   const dados=ctDadosMudaram(l,dadosCtAntes);
-  if(novosTels.length||novosEmails.length||pessoasNovas.length||dados)pedirContactosAposEditar(l,{novosTels,novosEmails,telRemovido,emailRemovido,pessoasNovas,dados});
+  const nomeMud=nomeAntesEd&&String(l.nome||'').trim()!==nomeAntesEd?{antes:nomeAntesEd,depois:String(l.nome||'').trim()}:null;
+  if(novosTels.length||novosEmails.length||pessoasNovas.length||dados||nomeMud)pedirContactosAposEditar(l,{novosTels,novosEmails,telRemovido,emailRemovido,pessoasNovas,dados,nome:nomeMud});
 }
 // Tratamento, alcunha ou pessoas relacionadas mudaram? → o que vai para o contacto (Prefixo, Alcunha e notas)
 function ctDadosMudaram(l,antes){
   const d={prefixo:tratLead(l),alcunha:alcunhaContacto(tratLead(l),alcLead(l)),pessoas:pessoasNotaTexto(l)};
   return (d.prefixo!==antes.prefixo||d.alcunha!==antes.alcunha||d.pessoas!==antes.pessoas)?{...d,antes}:null;
+}
+// Que contacto vai ser mudado: nome como está nos Contactos, telefone, email e como fica com o prefixo
+function ctQuemHTML(l,ref,d){
+  const esc=x=>String(x||'').replace(/&/g,'&amp;').replace(/</g,'&lt;');
+  let nome='';try{const r=procurarNoIndice(l.tel,l.email);const c=r&&(r.encontrados||[]).find(x=>x.resource===ref);if(c)nome=c.nome;}catch(e){}
+  if(!nome)nome=nomeContactoApp(l);
+  const tels=contactosDaLead(l);
+  return `<div style="font-size:13px;line-height:1.5;margin:4px 0 6px;"><b>${esc(nome)}</b><div style="color:#666;font-size:12.5px;">${[...tels.tels,...tels.emails].map(esc).join(' · ')}</div>${d.prefixo&&d.prefixo!==d.antes.prefixo?`<div style="color:#666;font-size:12.5px;">Fica: <b>${esc(nomeComTrat(d.prefixo,nome))}</b></div>`:''}</div>`;
 }
 function ctDadosLinhas(d){
   const esc=x=>String(x||'').replace(/&/g,'&amp;').replace(/</g,'&lt;');const out=[];
@@ -10125,8 +10136,9 @@ function ctRefsCliente(l){const c=(typeof cliDoLead==='function')?cliDoLead(l.id
 function pedirContactosAposEditar(l,o){
   const ref=refContacto(l),jaTinha=!ref&&jaTinhaContacto(l),semContacto=!ref&&!jaTinha;
   const temNovos=o.novosTels.length||o.novosEmails.length;
+  if(semContacto){o.nome=null;}
   if(semContacto)o.dados=null; // sem contacto criado: o tratamento, a alcunha e as pessoas já vão quando o contacto for criado
-  if(!temNovos&&!o.pessoasNovas.length&&!o.dados)return;
+  if(!temNovos&&!o.pessoasNovas.length&&!o.dados&&!o.nome)return;
   // Cliente sem contacto criado e sem pessoas novas: ecrã normal de criar contacto
   if(semContacto&&!o.pessoasNovas.length){if(!contactoJaCriado(l))pedirCriarContacto(l);return;}
   let ov=document.getElementById('ct-ov');if(ov)ov.remove();
@@ -10150,8 +10162,14 @@ function pedirContactosAposEditar(l,o){
   }else if(temNovos&&semContacto){
     secA=`<div class="sr-lbl">CONTACTO DO CLIENTE</div><div style="font-size:12.5px;color:#555;margin-top:4px;">Este cliente ainda não tem contacto criado pela app. Depois de confirmares, abre-se o ecrã para o criar.</div>`;
   }
+  let secN='';
+  if(o.nome){const atual=nomeContactoGuardado(l);const novo=atual.includes(o.nome.antes)?atual.replace(o.nome.antes,o.nome.depois):nomeContactoApp(l);o.nome.contacto=atual;
+    secN=`<div class="sr-lbl">NOME DO CONTACTO (o nome do cliente mudou)</div><div style="font-size:12.5px;color:#666;margin-top:4px;">Agora: <b>${esc(atual)}</b></div>
+      <div style="font-size:12px;color:#888;margin-top:6px;">Novo nome (podes corrigir):</div><input class="finput" id="ct-nome-novo" value="${esc(novo)}" style="margin-top:2px;">
+      ${ref?`<label style="display:flex;gap:6px;align-items:center;font-size:13px;margin-top:6px;cursor:pointer;"><input type="checkbox" id="ct-nome-ok" checked style="width:16px;height:16px;">Mudar o nome no contacto</label>`
+          :`<div style="font-size:12px;color:#7a4e08;background:#fff4e0;border-radius:8px;padding:.45rem .6rem;margin-top:6px;">Este contacto foi criado no iPhone (iCloud): copia o nome e muda-o à mão. <button class="btn sm" onclick="(navigator.clipboard?navigator.clipboard.writeText(document.getElementById('ct-nome-novo').value):Promise.reject()).then(()=>{this.textContent='✓ Copiado';}).catch(()=>{});">Copiar nome</button></div>`}`;}
   let secD='';
-  if(o.dados&&ref){secD=`<div class="sr-lbl">CONTACTO DO CLIENTE · TRATAMENTO, ALCUNHA E NOTAS</div><div class="sr-prev">${ctDadosLinhas(o.dados)}</div>
+  if(o.dados&&ref){secD=`<div class="sr-lbl">CONTACTO DO CLIENTE · TRATAMENTO, ALCUNHA E NOTAS</div>${ctQuemHTML(l,ref,o.dados)}<div class="sr-prev">${ctDadosLinhas(o.dados)}</div>
       <label style="display:flex;gap:6px;align-items:center;font-size:13px;margin-top:6px;cursor:pointer;"><input type="checkbox" id="ct-dados" checked style="width:16px;height:16px;">Atualizar no contacto</label>`;}
   else if(o.dados&&jaTinha){const cp=v=>`<button class="btn sm" onclick="(navigator.clipboard?navigator.clipboard.writeText(this.dataset.v):Promise.reject()).then(()=>{this.textContent='✓ Copiado';}).catch(()=>{});" data-v="${esc(v)}">Copiar</button>`;
     secD=`<div class="sr-lbl">CONTACTO DO CLIENTE · TRATAMENTO, ALCUNHA E NOTAS</div><div style="font-size:12.5px;color:#7a4e08;background:#fff4e0;border-radius:8px;padding:.5rem .65rem;margin-top:4px;line-height:1.5;">Este contacto foi criado no iPhone (iCloud), por isso a app não o consegue alterar. Atualiza-o à mão nos Contactos:<br>${ctDadosLinhas(o.dados)}
@@ -10164,7 +10182,7 @@ function pedirContactosAposEditar(l,o){
     <div style="font-size:12px;color:#555;margin-top:2px;">${[p.tel?'Telefone: '+esc(p.tel):'',p.email?'Email: '+esc(p.email):''].filter(Boolean).join(' · ')}</div>`).join('');
   ov.innerHTML=`<div class="sr-box">
     <div style="font-size:15px;font-weight:700;">📇 Contactos no telemóvel</div>
-    ${secA}${secD}${secB}
+    ${secN}${secA}${secD}${secB}
     <div style="display:flex;gap:8px;margin-top:.9rem;">
       <button class="btn" style="flex:1;" onclick="document.getElementById('ct-ov').remove()">Agora não</button>
       <button class="btn" style="flex:2;background:#1a1a1a;color:#fff;border-color:#1a1a1a;" onclick="confirmarContactosAposEditar()">Confirmar</button>
@@ -10181,9 +10199,20 @@ async function confirmarContactosAposEditar(){
   const manual=jaTinha&&g('ct-manual')&&g('ct-manual').checked;
   const pessoas=o.pessoasNovas.map((p,i)=>({p,criar:g('ct-p-'+i)&&g('ct-p-'+i).checked,nome:(g('ct-p-nome-'+i)||{}).value||''})).filter(x=>x.criar&&x.nome.trim());
   const dadosOk=o.dados&&ref&&g('ct-dados')&&g('ct-dados').checked;
+  const nomeNovoCt=o.nome&&ref&&g('ct-nome-ok')&&g('ct-nome-ok').checked?String(g('ct-nome-novo')?.value||'').trim():'';
   const dadosManual=o.dados&&jaTinha&&g('ct-dados-manual')&&g('ct-dados-manual').checked;
   g('ct-ov').remove();
   const erros=[];
+  if(nomeNovoCt&&nomeNovoCt!==o.nome.contacto){
+    setSyncStatus('syncing','📇 A mudar o nome do contacto…');
+    try{
+      const r=await fetch(SCRIPT+'?k='+encodeURIComponent(chaveApp())+'&action=contactoRenomear',{method:'POST',body:JSON.stringify({action:'contactoRenomear',resource:ref,tel:l.tel||'',email:l.email||'',nome:nomeNovoCt,manterNota:true})});
+      const j=await r.json();if(!j.ok)throw new Error(j.error||'erro desconhecido');
+      if(!j.resource||typeof j.nomeFinal!=='string')throw new Error('o Apps Script publicado é antigo — publica a versão nova');
+      if(j.nomeFinal.trim()!==nomeNovoCt)throw new Error('o Google ficou com "'+j.nomeFinal+'"');
+      pushNota(l,{data:dstamp(),texto:'📇 Contacto renomeado no telemóvel: '+j.nomeFinal,contacto_ref:j.resource});guardar(l);
+    }catch(e){erros.push('o nome do contacto ('+erroCurto(e)+')');}
+  }
   if(dadosManual){pushNota(l,{data:dstamp(),texto:'📇 Contacto do iPhone atualizado à mão (tratamento, alcunha ou pessoas relacionadas)'});guardar(l);}
   if(dadosOk){
     setSyncStatus('syncing','📇 A atualizar o contacto…');
@@ -10223,7 +10252,7 @@ async function confirmarContactosAposEditar(){
   }
   if(fichaId===String(l.id))renderFicha(l);
   if(erros.length){setSyncStatus('error','📇 Houve um erro nos contactos');alert('Não consegui tratar: '+erros.join('; ')+'.');}
-  else if(atualizar||pessoas.length||dadosOk)setSyncStatus('ok','📇 Contactos atualizados');
+  else if(atualizar||pessoas.length||dadosOk||nomeNovoCt)setSyncStatus('ok','📇 Contactos atualizados');
   if(semContacto&&(o.novosTels.length||o.novosEmails.length)&&!contactoJaCriado(l))pedirCriarContacto(l);
 }
 
@@ -11638,7 +11667,7 @@ function cliResumo(lista){
 }
 function cliDoLead(id){return cliConstruir().find(c=>c.leads.some(l=>String(l.id)===String(id)))||null;}
 function cliEhEmpresa(nome,nif){const d=String(nif||'').replace(/\D/g,'');if(d.length===9)return /^[5689]/.test(d);return /\b(lda|limitada|s\.?\s?a\.?|unipessoal|sociedade)\b/i.test(String(nome||''));}
-function cliPesqTexto(c){return normalizar([c.nome,...c.compras.map(x=>(x.titular||'')+' '+(x.titularNif||'')),...c.tels.map(t=>t.v),...c.tels.map(t=>telComparavel(t.v)),...c.emails.map(e=>e.v),...c.empresas,...c.nifs,...c.compras.map(x=>x.matricula+' '+String(x.matricula).replace(/-/g,'')+' '+x.modelo),...c.pessoas.map(p=>p.nome)].join(' ')).toLowerCase();}
+function cliPesqTexto(c){return normalizar([c.nome,c.alc||'',...c.compras.map(x=>(x.titular||'')+' '+(x.titularNif||'')),...c.tels.map(t=>t.v),...c.tels.map(t=>telComparavel(t.v)),...c.emails.map(e=>e.v),...c.empresas,...c.nifs,...c.compras.map(x=>x.matricula+' '+String(x.matricula).replace(/-/g,'')+' '+x.modelo),...c.pessoas.map(p=>p.nome)].join(' ')).toLowerCase();}
 function cliSetFiltro(f){_cliFiltro=f;_cliMax=150;renderClientes();}
 function cliSetPesq(v){_cliPesq=v;_cliMax=150;renderClientes(true);}
 function renderClientes(soLista){
@@ -11657,7 +11686,7 @@ function renderClientes(soLista){
     const sub=[c.tels[0]&&c.tels[0].v,c.emails[0]&&c.emails[0].v,c.empresas[0]].filter(Boolean).map(esc).join(' · ');
     return `<div class="lead-card" onclick="abrirCliente('${c.id}')" style="cursor:pointer;">
       <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
-        <div class="lead-name">${esc(c.nome)}${marcasClienteCard(c.leads[0])}</div>
+        <div class="lead-name">${esc(nomeComTrat(c.trat,c.nome))}${c.alc?' <span style="font-size:12px;font-weight:500;color:#888;">(trata por '+esc(c.alc)+')</span>':''}${marcasClienteCard(c.leads[0])}</div>
         <span style="font-size:11px;font-weight:700;padding:2px 8px;border-radius:10px;${c.cliente?'background:#e3f2e9;color:#1e7a4a;':'background:#f1efe9;color:#777;'}">${c.cliente?'Cliente':'Prospect'}</span>
       </div>
       ${sub?`<div style="font-size:12px;color:#777;margin-top:2px;">${sub}</div>`:''}
@@ -11688,7 +11717,17 @@ function abrirCliente(cid){
   if(c.aniv.length){h+=tit('ANIVERSÁRIOS');c.aniv.forEach(a=>h+=linha(esc(a.nome),cp(fmtDiaPt(a.data))));}
   h+=`<div style="display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #f0eee9;padding:5px 0;font-size:13px;"><span style="color:#888;">Tratamento</span><span>${c.trat||c.alc?esc(nomeComTrat(c.trat,c.alc?'· trata por '+c.alc:'').replace(/^· /,'')):'<span style="color:#bbb;">—</span>'} <span onclick="const f=document.getElementById('cli-trat-form');f.style.display=f.style.display==='none'?'flex':'none';" style="cursor:pointer;margin-left:6px;" title="Editar tratamento">✏️</span></span></div>
   <div id="cli-trat-form" style="display:none;gap:6px;align-items:center;margin:6px 0;">${tratSelectHTML('','cli-trat',c.trat)}<input class="finput" id="cli-alc" placeholder="Alcunha (como tratar)" value="${esc(c.alc)}" style="flex:1;margin:0;font-size:12px;"><button class="btn primary sm" onclick="cliGuardarTrat('${c.id}')">Guardar</button></div>`;
-  h+=tit('PESSOAS RELACIONADAS');c.pessoas.forEach(p=>h+=linha(esc(nomeComTrat(p.trat,p.nome))+(p.sub?' <span style="color:#aaa;">('+esc(p.sub)+')</span>':'')+(p.alc?' <span style="color:#aaa;">· trata por '+esc(p.alc)+'</span>':''),[p.tel&&cp(p.tel),p.email&&cp(p.email)].filter(Boolean).join('<br>')||'—'));
+  h+=tit('PESSOAS RELACIONADAS');c.pessoas.forEach((p,i)=>{h+=linha(esc(nomeComTrat(p.trat,p.nome))+(p.sub?' <span style="color:#aaa;">('+esc(p.sub)+')</span>':'')+(p.alc?' <span style="color:#aaa;">· trata por '+esc(p.alc)+'</span>':'')+` <span onclick="const f=document.getElementById('cli-pe-${i}');f.style.display=f.style.display==='none'?'block':'none';" style="cursor:pointer;margin-left:4px;" title="Editar pessoa">✏️</span>`,[p.tel&&cp(p.tel),p.email&&cp(p.email)].filter(Boolean).join('<br>')||'—');
+    h+=`<div id="cli-pe-${i}" style="display:none;border:1px solid #e8e6e1;border-radius:8px;padding:8px;margin:4px 0 6px;">
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;">
+        <div style="display:flex;gap:6px;">${tratSelectHTML('','cli-pe-trat-'+i,p.trat)}<input class="finput" id="cli-pe-nome-${i}" value="${esc(p.nome)}" placeholder="Nome *" style="margin:0;flex:1;"></div>
+        <input class="finput" id="cli-pe-rel-${i}" value="${esc(p.sub)}" list="cli-pes-rels" placeholder="Relação" style="margin:0;">
+        <input class="finput" id="cli-pe-tel-${i}" value="${esc(p.tel)}" placeholder="Telemóvel" inputmode="tel" style="margin:0;">
+        <input class="finput" id="cli-pe-email-${i}" value="${esc(p.email)}" placeholder="Email" inputmode="email" style="margin:0;">
+        <input class="finput" id="cli-pe-alc-${i}" value="${esc(p.alc)}" placeholder="Alcunha (como tratar)" style="margin:0;">
+      </div>
+      <div style="display:flex;gap:6px;margin-top:6px;"><button class="btn primary sm" onclick="cliGuardarPessoa('${c.id}',${i})">Guardar</button><button class="btn sm" style="color:#b00020;border-color:#e3b5b5;" onclick="if(confirm('Remover esta pessoa relacionada?'))cliGuardarPessoa('${c.id}',${i},true)">Remover</button></div>
+    </div>`;});
   if(!c.pessoas.length)h+='<div style="font-size:12px;color:#999;">Ainda não há pessoas relacionadas.</div>';
   h+=`<button class="btn sm" style="margin-top:6px;" onclick="const f=document.getElementById('cli-pes-form');f.style.display=f.style.display==='none'?'block':'none';">👥 Adicionar pessoa</button>
   <div id="cli-pes-form" style="display:none;border:1px solid #e8e6e1;border-radius:8px;padding:8px;margin-top:6px;">
@@ -11721,8 +11760,21 @@ function abrirCliente(cid){
       <div><div style="font-size:16px;font-weight:700;">${esc(nomeComTrat(c.trat,c.nome))}${c.alc?' <span style="font-size:13px;font-weight:500;color:#888;">(trata por '+esc(c.alc)+')</span>':''}</div><div style="font-size:12px;color:${c.cliente?'#1e7a4a':'#888'};font-weight:600;">${c.cliente?'Cliente':'Prospect'}${c.tipo?' · '+esc(c.tipo):''}</div></div>
       <button class="btn sm" onclick="document.getElementById('cli-ov').remove()">✕</button>
     </div>
-    <div id="cli-contacto" style="display:flex;gap:8px;margin-top:10px;"><button class="btn" onclick="cliContactar('${c.id}','ligar')" title="Ligar" aria-label="Ligar" style="flex:1;display:flex;align-items:center;justify-content:center;height:40px;padding:0;"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2"/></svg></button><button class="btn" onclick="cliContactar('${c.id}','wa')" title="WhatsApp" aria-label="WhatsApp" style="flex:1;display:flex;align-items:center;justify-content:center;height:40px;padding:0;"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 21l1.6-4.4A8.5 8.5 0 1 1 8 20z"/><path d="M9 9.5c.3 1.6 1.9 3.6 4 4.4l1.2-1.1 1.8.8c0 .9-.7 1.7-1.6 1.7-2.8-.2-6.2-3.6-6.4-6.4 0-.9.8-1.6 1.7-1.6l.8 1.8z"/></svg></button><button class="btn" onclick="cliContactar('${c.id}','sms')" title="SMS" aria-label="SMS" style="flex:1;display:flex;align-items:center;justify-content:center;height:40px;padding:0;"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><rect width="24" height="24" rx="5.5" fill="#34c759"/><path d="M12 5.2c-4.1 0-7.4 2.7-7.4 6.1 0 1.9 1 3.6 2.7 4.7-.2 1-.8 1.9-1.6 2.6 1.6-.1 3-.7 4.1-1.6.7.2 1.4.3 2.2.3 4.1 0 7.4-2.7 7.4-6.1S16.1 5.2 12 5.2z" fill="#fff"/></svg></button><button class="btn" onclick="cliContactar('${c.id}','email')" title="Email" aria-label="Email" style="flex:1;display:flex;align-items:center;justify-content:center;height:40px;padding:0;"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg></button></div>
+    <div id="cli-contacto" style="display:flex;gap:8px;margin-top:10px;"><button class="btn" onclick="cliContactar('${c.id}','ligar')" title="Ligar" aria-label="Ligar" style="flex:1;display:flex;align-items:center;justify-content:center;height:40px;padding:0;"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2"/></svg></button><button class="btn" onclick="cliContactar('${c.id}','wa')" title="WhatsApp" aria-label="WhatsApp" style="flex:1;display:flex;align-items:center;justify-content:center;height:40px;padding:0;"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 21l1.6-4.4A8.5 8.5 0 1 1 8 20z"/><path d="M9 9.5c.3 1.6 1.9 3.6 4 4.4l1.2-1.1 1.8.8c0 .9-.7 1.7-1.6 1.7-2.8-.2-6.2-3.6-6.4-6.4 0-.9.8-1.6 1.7-1.6l.8 1.8z"/></svg></button><button class="btn" onclick="cliContactar('${c.id}','sms')" title="SMS" aria-label="SMS" style="flex:1;display:flex;align-items:center;justify-content:center;height:40px;padding:0;"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6.5" y="2.5" width="11" height="19" rx="2.6"/><path d="M10.5 18.3h3"/></svg></button><button class="btn" onclick="cliContactar('${c.id}','email')" title="Email" aria-label="Email" style="flex:1;display:flex;align-items:center;justify-content:center;height:40px;padding:0;"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg></button></div>
     <button class="btn full" style="margin-top:10px;border-color:#7a4aaa;color:#7a4aaa;font-weight:600;" onclick="cliNovaLead('${c.id}')">➕ Nova lead para este cliente</button>
+    <button class="btn full" style="margin-top:6px;" onclick="const f=document.getElementById('cli-ed');f.style.display=f.style.display==='none'?'block':'none';">✏️ Editar cliente</button>
+    <div id="cli-ed" style="display:none;border:1px solid #e8e6e1;border-radius:10px;padding:10px;margin-top:6px;">
+      <div style="font-size:11px;color:#888;font-weight:700;margin-bottom:4px;">NOME</div>
+      <input class="finput" id="cli-ed-nome" value="${esc(c.nome)}" style="margin:0 0 8px;">
+      <div style="font-size:11px;color:#888;font-weight:700;margin-bottom:4px;">TELEFONES</div>
+      <div id="cli-ed-tels">${c.tels.map(t=>`<div class="cli-ed-row" style="display:flex;gap:6px;margin-bottom:6px;"><input class="finput cli-ed-v" data-old="${esc(t.v)}" value="${esc(t.v)}" inputmode="tel" style="margin:0;flex:1;"><button class="btn sm" onclick="this.parentElement.querySelector('input').value='';this.parentElement.style.opacity='.4';" title="Tirar">✕</button></div>`).join('')}</div>
+      <button class="btn sm" onclick="document.getElementById('cli-ed-tels').insertAdjacentHTML('beforeend','<div class=&quot;cli-ed-row&quot; style=&quot;display:flex;gap:6px;margin-bottom:6px;&quot;><input class=&quot;finput cli-ed-v&quot; data-old=&quot;&quot; placeholder=&quot;Telefone novo&quot; inputmode=&quot;tel&quot; style=&quot;margin:0;flex:1;&quot;></div>');">+ Telefone</button>
+      <div style="font-size:11px;color:#888;font-weight:700;margin:8px 0 4px;">EMAILS</div>
+      <div id="cli-ed-emails">${c.emails.map(e=>`<div class="cli-ed-row" style="display:flex;gap:6px;margin-bottom:6px;"><input class="finput cli-ed-v" data-old="${esc(e.v)}" value="${esc(e.v)}" inputmode="email" style="margin:0;flex:1;"><button class="btn sm" onclick="this.parentElement.querySelector('input').value='';this.parentElement.style.opacity='.4';" title="Tirar">✕</button></div>`).join('')}</div>
+      <button class="btn sm" onclick="document.getElementById('cli-ed-emails').insertAdjacentHTML('beforeend','<div class=&quot;cli-ed-row&quot; style=&quot;display:flex;gap:6px;margin-bottom:6px;&quot;><input class=&quot;finput cli-ed-v&quot; data-old=&quot;&quot; placeholder=&quot;Email novo&quot; inputmode=&quot;email&quot; style=&quot;margin:0;flex:1;&quot;></div>');">+ Email</button>
+      <div style="font-size:11.5px;color:#888;margin-top:8px;">A alteração passa para todas as leads deste cliente; em cada uma fica registado o que havia na altura.</div>
+      <button class="btn primary full" style="margin-top:8px;" onclick="cliGuardarCliente('${c.id}')">Guardar</button>
+    </div>
     ${h}
   </div>`;
   ov.onclick=e=>{if(e.target===ov)ov.remove();};
@@ -11744,6 +11796,95 @@ function cliAdicionarPessoa(cid){
   guardar(l);renderAtual();abrirCliente(cid);
   pedirContactosAposEditar(l,{novosTels:[],novosEmails:[],telRemovido:'',emailRemovido:'',pessoasNovas:(tel||email)?[pn]:[],dados:ctDadosMudaram(l,antes)});
 }
+// ─── EDITAR O CLIENTE EM CLIENTES: passa para todas as leads; cada lead guarda o que tinha na altura ──
+function cliHojeISO(){const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');}
+function cliRegistarHist(l,mud,origem){
+  if(!mud.length)return;
+  if(!l.extras||typeof l.extras!=='object')l.extras={};
+  const d=cliHojeISO();l.extras.hist_dados=listaSegura(l.extras.hist_dados).concat(mud.map(m=>({d,campo:m.campo,antes:m.antes||'',depois:m.depois||''})));
+  pushNota(l,{data:dstamp(),texto:'👤 Dados do cliente alterados em '+(origem||'Clientes')+': '+mud.map(m=>m.campo+' '+(m.antes&&m.depois?m.antes+' → '+m.depois:m.depois?'acrescentado: '+m.depois:'retirado: '+m.antes)).join('; ')});
+}
+function cliGuardarCliente(cid){
+  const c=cliConstruir().find(x=>x.id===cid);if(!c||!c.leads.length)return;
+  const nomeNovo=String(document.getElementById('cli-ed-nome')?.value||'').trim();
+  const ler=box=>[...document.querySelectorAll('#'+box+' .cli-ed-v')].map(i=>({old:String(i.dataset.old||'').trim(),v:String(i.value||'').trim()}));
+  const ts=ler('cli-ed-tels'),es=ler('cli-ed-emails');
+  const tk=t=>String(telComparavel(t)||'').slice(-9),ek=e=>String(e||'').trim().toLowerCase();
+  const recente=c.leads.slice().sort((a,b)=>String(cliData(b)||'').localeCompare(String(cliData(a)||'')))[0];
+  const ctAntes=contactosDaLead(recente);const nomeAntesCli=String(recente.nome||'').trim();
+  c.leads.forEach(l=>{
+    const mud=[];
+    if(nomeNovo&&nomeNovo!==String(l.nome||'').trim()){mud.push({campo:'Nome',antes:l.nome,depois:nomeNovo});l.nome=nomeNovo;}
+    // telefones
+    l.telefones_adicionais=listaSegura(l.telefones_adicionais);
+    ts.forEach(r=>{
+      if(r.old&&r.v===r.old)return;
+      if(r.old){
+        const k=tk(r.old);const ehPrinc=tk(l.tel)===k,ai=l.telefones_adicionais.findIndex(t=>tk(t.tel)===k);
+        if(!ehPrinc&&ai<0)return;
+        if(r.v){if(ehPrinc)l.tel=r.v;else l.telefones_adicionais[ai].tel=r.v;mud.push({campo:'Telefone',antes:r.old,depois:r.v});}
+        else{if(ehPrinc){const nx=l.telefones_adicionais.shift();l.tel=nx?nx.tel:'';if(nx)l.tel_categoria=nx.nota||'';}else l.telefones_adicionais.splice(ai,1);mud.push({campo:'Telefone',antes:r.old,depois:''});}
+      }else if(r.v){
+        const k=tk(r.v);if(tk(l.tel)===k||l.telefones_adicionais.some(t=>tk(t.tel)===k))return;
+        if(!l.tel)l.tel=r.v;else l.telefones_adicionais.push({tel:r.v,nota:''});mud.push({campo:'Telefone',antes:'',depois:r.v});
+      }
+    });
+    // emails
+    l.emails_adicionais=listaSegura(l.emails_adicionais);
+    es.forEach(r=>{
+      if(r.old&&r.v===r.old)return;
+      if(r.old){
+        const k=ek(r.old);const ehPrinc=ek(l.email)===k,ai=l.emails_adicionais.findIndex(e=>ek(e.email)===k);
+        if(!ehPrinc&&ai<0)return;
+        if(r.v){if(ehPrinc)l.email=r.v;else l.emails_adicionais[ai].email=r.v;mud.push({campo:'Email',antes:r.old,depois:r.v});}
+        else{if(ehPrinc){const nx=l.emails_adicionais.shift();l.email=nx?nx.email:'';if(nx)l.email_categoria=nx.nota||'';}else l.emails_adicionais.splice(ai,1);mud.push({campo:'Email',antes:r.old,depois:''});}
+      }else if(r.v){
+        const k=ek(r.v);if(ek(l.email)===k||l.emails_adicionais.some(e=>ek(e.email)===k))return;
+        if(!l.email)l.email=r.v;else l.emails_adicionais.push({email:r.v,nota:''});mud.push({campo:'Email',antes:'',depois:r.v});
+      }
+    });
+    if(mud.length){cliRegistarHist(l,mud);guardar(l);}
+  });
+  renderAtual();abrirCliente(cliConstruir().find(x=>x.leads.some(l=>String(l.id)===String(recente.id)))?.id||cid);
+  // contacto do telemóvel: telefones/emails novos ou trocados
+  const dep=contactosDaLead(recente);
+  const novosTels=dep.tels.filter(t=>!ctAntes.tels.some(a=>a.slice(-9)===t.slice(-9))),novosEmails=dep.emails.filter(m=>!ctAntes.emails.includes(m));
+  const telRem=ctAntes.tels.find(a=>!dep.tels.some(t=>t.slice(-9)===a.slice(-9)))||'',emailRem=ctAntes.emails.find(a=>!dep.emails.includes(a))||'';
+  const nomeMud=String(recente.nome||'').trim()!==nomeAntesCli?{antes:nomeAntesCli,depois:String(recente.nome||'').trim()}:null;
+  if(novosTels.length||novosEmails.length||nomeMud)pedirContactosAposEditar(recente,{novosTels,novosEmails,telRemovido:telRem,emailRemovido:emailRem,pessoasNovas:[],dados:null,nome:nomeMud});
+}
+function cliGuardarPessoa(cid,i,remover){
+  const c=cliConstruir().find(x=>x.id===cid);if(!c)return;const pAnt=c.pessoas[i];if(!pAnt)return;
+  const v=id=>String(document.getElementById(id)?.value||'').trim();
+  const np={nome:v('cli-pe-nome-'+i),parentesco:v('cli-pe-rel-'+i),tel:v('cli-pe-tel-'+i),email:v('cli-pe-email-'+i)};
+  const tr=tratLer(document.getElementById('cli-pe-trat-'+i)),al=v('cli-pe-alc-'+i);if(tr)np.tratamento=tr;if(al)np.alcunha=al;
+  if(!remover&&!np.nome){alert('Falta o nome.');return;}
+  const k=String(pAnt.nome||'').trim().toLowerCase();
+  const ordenadas=c.leads.slice().sort((a,b)=>String(cliData(b)||'').localeCompare(String(cliData(a)||'')));
+  // a lead (mais recente) onde a pessoa está é a que dá as notas do contacto
+  const recente=ordenadas.find(l=>listaSegura(l.pessoas_adicionais).some(p=>String(p&&p.nome||'').trim().toLowerCase()===String(pAnt.nome||'').trim().toLowerCase()))||ordenadas[0];
+  const antesRec={prefixo:tratLead(recente),alcunha:alcunhaContacto(tratLead(recente),alcLead(recente)),pessoas:pessoasNotaTexto(recente)};
+  const desc=p=>[nomeComTrat(p.tratamento,p.nome),p.parentesco&&'('+p.parentesco+')',p.alcunha&&'trata por '+p.alcunha,p.tel,p.email].filter(Boolean).join(' ');
+  let alvoLead=null,tinhaCt=false;
+  c.leads.forEach(l=>{
+    const ps=listaSegura(l.pessoas_adicionais);const j=ps.findIndex(p=>String(p&&p.nome||'').trim().toLowerCase()===k);if(j<0)return;
+    const antes=ps[j];if(!alvoLead)alvoLead=l;
+    if((l.notas||[]).some(n=>n.pessoa_ref&&String(n.texto||'').toLowerCase().includes(k)))tinhaCt=true;
+    if(remover)ps.splice(j,1);else ps[j]={...antes,...np};
+    l.pessoas_adicionais=ps;
+    cliRegistarHist(l,[{campo:'Pessoa relacionada',antes:desc(antes),depois:remover?'':desc(ps[j])}]);guardar(l);
+  });
+  renderAtual();abrirCliente(cid);
+  const d=ctDadosMudaram(recente,antesRec);
+  const ehNovoCt=!remover&&(np.tel||np.email)&&!tinhaCt&&(np.tel!==pAnt.tel||np.email!==pAnt.email);
+  if(d||ehNovoCt)pedirContactosAposEditar(recente,{novosTels:[],novosEmails:[],telRemovido:'',emailRemovido:'',pessoasNovas:ehNovoCt?[np]:[],dados:d});
+}
+// Na ficha da lead: o que mudou depois (em Clientes) e o que havia na altura
+function histDadosFicha(l){
+  const hs=listaSegura(((l&&l.extras)||{}).hist_dados);if(!hs.length)return'';
+  const esc=x=>String(x||'').replace(/&/g,'&amp;').replace(/</g,'&lt;');
+  return `<div style="border:1px dashed #d9d4c7;border-radius:8px;padding:6px 8px;margin:4px 0 8px;font-size:12px;color:#666;line-height:1.5;"><div style="font-weight:700;color:#888;font-size:11px;">ALTERADO DEPOIS</div>${hs.slice(-8).map(h=>`<div><span style="color:#999;">${fmtDataCurta(h.d)} · ${esc(h.campo)}:</span> ${h.antes&&h.depois?'na altura <b>'+esc(h.antes)+'</b> → agora '+esc(h.depois):h.depois?'acrescentado '+esc(h.depois):'retirado (na altura <b>'+esc(h.antes)+'</b>)'}</div>`).join('')}</div>`;
+}
 // Tratamento e alcunha do cliente: ficam em todas as leads dele; depois pergunta se atualiza o contacto
 function cliGuardarTrat(cid){
   const c=cliConstruir().find(x=>x.id===cid);if(!c||!c.leads.length)return;
@@ -11751,7 +11892,8 @@ function cliGuardarTrat(cid){
   const l=c.leads.slice().sort((a,b)=>String(cliData(b)||'').localeCompare(String(cliData(a)||'')))[0];
   const antes={prefixo:tratLead(l),alcunha:alcunhaContacto(tratLead(l),alcLead(l)),pessoas:pessoasNotaTexto(l)};
   c.leads.forEach(x=>{if(!x.extras||typeof x.extras!=='object')x.extras={};
-    if(tr)x.extras.tratamento=tr;else delete x.extras.tratamento;if(al)x.extras.alcunha=al;else delete x.extras.alcunha;guardar(x);});
+    const mud=[];if(tr!==tratLead(x))mud.push({campo:'Tratamento',antes:tratLead(x),depois:tr});if(al!==alcLead(x))mud.push({campo:'Alcunha',antes:alcLead(x),depois:al});
+    if(tr)x.extras.tratamento=tr;else delete x.extras.tratamento;if(al)x.extras.alcunha=al;else delete x.extras.alcunha;cliRegistarHist(x,mud);guardar(x);});
   renderAtual();abrirCliente(cid);
   const d=ctDadosMudaram(l,antes);if(d)pedirContactosAposEditar(l,{novosTels:[],novosEmails:[],telRemovido:'',emailRemovido:'',pessoasNovas:[],dados:d});
 }
@@ -12016,7 +12158,7 @@ function verificarLembretes24h(){
         <div style="font-size:13px;color:#555;margin-top:4px;">Enviar lembrete por escrito?</div>
         <div style="display:flex;gap:6px;margin-top:8px;">
           <button class="btn sm" style="flex:1;border-color:#1e7a4a;color:#1e7a4a;" onclick="lembrete24Via('${e.key}','wa')">💬 WhatsApp</button>
-          <button class="btn sm" style="flex:1;" onclick="lembrete24Via('${e.key}','sms')"><svg class="ico-sms" viewBox="0 0 24 24" width="1.15em" height="1.15em" style="vertical-align:-0.2em;" aria-label="SMS"><rect width="24" height="24" rx="5.5" fill="#34c759"/><path d="M12 5.2c-4.1 0-7.4 2.7-7.4 6.1 0 1.9 1 3.6 2.7 4.7-.2 1-.8 1.9-1.6 2.6 1.6-.1 3-.7 4.1-1.6.7.2 1.4.3 2.2.3 4.1 0 7.4-2.7 7.4-6.1S16.1 5.2 12 5.2z" fill="#fff"/></svg> SMS</button>
+          <button class="btn sm" style="flex:1;" onclick="lembrete24Via('${e.key}','sms')">📱 SMS</button>
           <button class="btn sm" style="flex:1;" onclick="lembrete24Via('${e.key}','email')">✉️ Email</button>
         </div>
         <div style="display:flex;gap:6px;margin-top:6px;">
