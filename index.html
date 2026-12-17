@@ -1208,11 +1208,33 @@ function ehTipoEmpresa(t){return t==='Empresa'||t===TIPO_DECL_COLAB;}
 const TIPO_AINDA_NAO_SABE='Ainda não sabe';
 function ehTipoEmpresaSocio(t){return ehTipoEmpresa(t)||t==='Sócio de Empresa'||t===TIPO_AINDA_NAO_SABE;}
 // Notas do contacto no telemóvel: o ID (só em leads/opps MBP, nunca o modelo pretendido) + a origem do contacto
-function notaContactoApp(l){
+// ─── TRATAMENTO E ALCUNHA (vão para os campos Prefixo e Alcunha do contacto; o nome do contacto não muda) ──
+const TRATAMENTOS=['Sr.','Sra.','Dr.','Dra.','Eng.','Eng.ª','Arq.','Arq.ª','Prof.','Prof.ª'];
+function tratLead(l){return String(((l&&l.extras)||{}).tratamento||'').trim();}
+function alcLead(l){return String(((l&&l.extras)||{}).alcunha||'').trim();}
+// Alcunha no contacto: o iPhone mostra-a quando ligam ("Preferir alcunhas"), por isso leva o tratamento à frente
+function alcunhaContacto(trat,alc){alc=String(alc||'').trim();return alc?[String(trat||'').trim(),alc].filter(Boolean).join(' '):'';}
+function nomeComTrat(trat,nome){return [String(trat||'').trim(),String(nome||'').trim()].filter(Boolean).join(' ');}
+function pessoasNotaTexto(l){
+  const ps=listaSegura(l&&l.pessoas_adicionais).filter(p=>p&&String(p.nome||'').trim());if(!ps.length)return'';
+  return 'Pessoas relacionadas:\n'+ps.map(p=>'- '+nomeComTrat(p.tratamento,p.nome)+(p.parentesco?' ('+String(p.parentesco).trim()+')':'')+[p.alcunha?'trata por '+String(p.alcunha).trim():'',telContactoApp(p.tel||''),String(p.email||'').trim()].filter(Boolean).map(x=>' · '+x).join('')).join('\n');
+}
+function notaContactoBase(l){
   const mbp=/MBP/.test(String(l.tipo_lead||''));
   const id=String(l.opp_id||'').trim();
   return[(mbp&&id&&id!=='(sem ID)')?id:'','Contacto importado através da App Leads MBP'].filter(Boolean).join('\n');
 }
+function notaContactoApp(l){
+  const mbp=/MBP/.test(String(l.tipo_lead||''));
+  const id=String(l.opp_id||'').trim();
+  return[(mbp&&id&&id!=='(sem ID)')?id:'',pessoasNotaTexto(l),'Contacto importado através da App Leads MBP'].filter(Boolean).join('\n');
+}
+// Seletor de tratamento (chips num select compacto) + alcunha
+function tratSelectHTML(cls,id,val){
+  val=String(val||'').trim();const outro=val&&!TRATAMENTOS.includes(val);
+  return `<select class="finput ${cls}"${id?' id="'+id+'"':''} onchange="const o=this.nextElementSibling;if(o&&o.classList.contains('trat-outro')){o.style.display=this.value==='Outro'?'block':'none';}" style="width:86px;flex-shrink:0;margin-bottom:0;font-size:12px;"><option value="">Trat.</option>${TRATAMENTOS.map(t=>`<option ${t===val?'selected':''}>${t}</option>`).join('')}<option value="Outro" ${outro?'selected':''}>Outro</option></select><input class="finput trat-outro" placeholder="Qual?" value="${outro?val.replace(/"/g,'&quot;'):''}" style="display:${outro?'block':'none'};width:70px;flex-shrink:0;margin-bottom:0;font-size:12px;">`;
+}
+function tratLer(sel){if(!sel)return'';const v=sel.value;if(v!=='Outro')return v;const o=sel.nextElementSibling;return o&&o.classList.contains('trat-outro')?o.value.trim():'';}
 function contactoJaCriado(l){return(l.notas||[]).some(n=>/^📇 (Contacto criado no telemóvel|Já tinha este contacto)/.test(String(n.texto||'')));}
 function jaTinhaContacto(l){return(l.notas||[]).some(n=>/^📇 Já tinha este contacto/.test(String(n.texto||'')));}
 // Quando o contacto já existe no telemóvel: botão para registar que já o tinha (e que foi alterado à mão), sem criar novo
@@ -1617,7 +1639,7 @@ async function criarContactoTelemovel(id){
   setSyncStatus('syncing','📇 A criar o contacto '+nome+'…');
   const nota=notaContactoApp(l);
   try{
-    const r=await fetch(SCRIPT+'?k='+encodeURIComponent(chaveApp())+'&action=contacto',{method:'POST',body:JSON.stringify({action:'contacto',nome,tel:l.tel||'',email:l.email||'',nota})});
+    const r=await fetch(SCRIPT+'?k='+encodeURIComponent(chaveApp())+'&action=contacto',{method:'POST',body:JSON.stringify({action:'contacto',nome,tel:l.tel||'',email:l.email||'',nota,prefixo:tratLead(l),alcunha:alcunhaContacto(tratLead(l),alcLead(l))})});
     const txt=await r.text();
     let j=null;try{j=JSON.parse(txt);}catch(e){}
     if(!j){
@@ -3330,7 +3352,7 @@ const SYNC_QUEUE_KEY='leads_sync_queue';
 // que chegue depois de uma mais recente (ex: a fila a reenviar uma cópia antiga depois de já teres fechado a lead).
 const DEV_ID=(()=>{try{let d=localStorage.getItem('dev_id');if(!d){d='d'+Date.now().toString(36)+Math.random().toString(36).slice(2,7);localStorage.setItem('dev_id',d);}return d;}catch(e){return 'd-sem-storage';}})();
 // Versão da app enviada em cada gravação: o servidor recusa gravações de versões antigas (com a falha das cópias antigas)
-const VERSAO_APP='2.4.19';
+const VERSAO_APP='2.4.22';
 // O número da versão no ecrã e no separador vem sempre daqui (antes estava escrito à mão e ficava para trás)
 (function(){const v='v'+VERSAO_APP;try{document.title='Leads MBP '+v;document.querySelectorAll('.app-version').forEach(e=>e.textContent=v+' 🔄');const b=document.getElementById('versao-btn');if(b)b.textContent='🔄 '+v;}catch(e){}})();
 function paraEnvio(lead,mud){const o={...lead,extras:{...((lead.extras&&typeof lead.extras==='object')?lead.extras:{}),_ts:lead._localTs||Date.now(),_dev:DEV_ID}};delete o._mudou;delete o._full;delete o._qver;if(mud)o._mudou=mud;o._ver=VERSAO_APP;return o;}
@@ -8107,7 +8129,7 @@ function _renderFichaBase(l){
       <div class="ficha-hero-inner">
 
       <div style="flex:1;min-width:0;">
-        <div class="ficha-name fh-linha"><span class="en-cp" title="Tocar para copiar" onclick="enCopiar(this,event)" data-copy="${String(l.nome).replace(/"/g,'&quot;')}">${l.nome}</span>
+        <div class="ficha-name fh-linha"><span class="en-cp" title="Tocar para copiar" onclick="enCopiar(this,event)" data-copy="${String(l.nome).replace(/"/g,'&quot;')}">${tratLead(l)?'<span style="font-weight:600;opacity:.85;">'+escTL(tratLead(l))+'</span> ':''}${l.nome}</span>${alcLead(l)?'<span style="font-size:13px;font-weight:500;opacity:.8;margin-left:4px;">(trata por '+escTL(alcLead(l))+')</span>':''}
           ${tipoPorDefinir(l)?`<div class="ficha-badge" style="background:#fff;color:#555;">❔ Tipo por definir${l.tipo_lead?' ('+escTL(l.tipo_lead)+')':''}</div>`:(l.tipo_lead?`<div class="ficha-badge">${l.tipo_lead}</div>`:'')}
           ${fichaChipsHTML(l)}
           ${l.tambem_mbp?`<div class="ficha-badge" style="background:rgba(255,255,255,.4);">📋 ${l.mbp_id_secundario||'Também MBP'}</div>`:''}
@@ -8115,7 +8137,7 @@ function _renderFichaBase(l){
         </div>
         <div class="ficha-sub">${l.opp_id?l.opp_id+(subInfo?' · '+subInfo:''):(subInfo||'')}</div>
       </div>
-      <div class="hero-contact"><button onclick="abrirEscolhaLigar('${l.id}')" title="Ligar" aria-label="Ligar"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2"/></svg></button><button onclick="abrirTmplWA()" title="WhatsApp" aria-label="WhatsApp"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 21l1.6-4.4A8.5 8.5 0 1 1 8 20z"/><path d="M9 9.5c.3 1.6 1.9 3.6 4 4.4l1.2-1.1 1.8.8c0 .9-.7 1.7-1.6 1.7-2.8-.2-6.2-3.6-6.4-6.4 0-.9.8-1.6 1.7-1.6l.8 1.8z"/></svg></button><button onclick="abrirTmplSMS()" title="SMS" aria-label="SMS"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4.5c-4.97 0-9 3.25-9 7.25 0 2.14 1.15 4.06 2.98 5.39-.2 1.17-.8 2.24-1.73 3.11 1.83-.06 3.46-.68 4.68-1.64.98.26 2.01.39 3.07.39 4.97 0 9-3.25 9-7.25S16.97 4.5 12 4.5z"/></svg></button><button onclick="abrirTmplEmail()" title="Email" aria-label="Email"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg></button></div>
+      <div class="hero-contact"><button onclick="abrirEscolhaLigar('${l.id}')" title="Ligar" aria-label="Ligar"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2"/></svg></button><button onclick="abrirTmplWA()" title="WhatsApp" aria-label="WhatsApp"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 21l1.6-4.4A8.5 8.5 0 1 1 8 20z"/><path d="M9 9.5c.3 1.6 1.9 3.6 4 4.4l1.2-1.1 1.8.8c0 .9-.7 1.7-1.6 1.7-2.8-.2-6.2-3.6-6.4-6.4 0-.9.8-1.6 1.7-1.6l.8 1.8z"/></svg></button><button onclick="abrirTmplSMS()" title="SMS" aria-label="SMS"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><rect width="24" height="24" rx="5.5" fill="#34c759"/><path d="M12 5.2c-4.1 0-7.4 2.7-7.4 6.1 0 1.9 1 3.6 2.7 4.7-.2 1-.8 1.9-1.6 2.6 1.6-.1 3-.7 4.1-1.6.7.2 1.4.3 2.2.3 4.1 0 7.4-2.7 7.4-6.1S16.1 5.2 12 5.2z" fill="#fff"/></svg></button><button onclick="abrirTmplEmail()" title="Email" aria-label="Email"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg></button></div>
       </div>
     </div>
 
@@ -8155,7 +8177,7 @@ function _renderFichaBase(l){
     <div class="action-grid-4" id="ficha-action-btns">
       <button onclick="abrirEscolhaLigar('${l.id}')" class="action-btn ab-ic" title="Ligar" aria-label="Ligar"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2"/></svg></button>
       <button onclick="abrirTmplWA()" class="action-btn ab-ic" title="WhatsApp" aria-label="WhatsApp"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 21l1.6-4.4A8.5 8.5 0 1 1 8 20z"/><path d="M9 9.5c.3 1.6 1.9 3.6 4 4.4l1.2-1.1 1.8.8c0 .9-.7 1.7-1.6 1.7-2.8-.2-6.2-3.6-6.4-6.4 0-.9.8-1.6 1.7-1.6l.8 1.8z"/></svg></button>
-      <button onclick="abrirTmplSMS()" class="action-btn ab-ic" title="SMS" aria-label="SMS"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4.5c-4.97 0-9 3.25-9 7.25 0 2.14 1.15 4.06 2.98 5.39-.2 1.17-.8 2.24-1.73 3.11 1.83-.06 3.46-.68 4.68-1.64.98.26 2.01.39 3.07.39 4.97 0 9-3.25 9-7.25S16.97 4.5 12 4.5z"/></svg></button>
+      <button onclick="abrirTmplSMS()" class="action-btn ab-ic" title="SMS" aria-label="SMS"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><rect width="24" height="24" rx="5.5" fill="#34c759"/><path d="M12 5.2c-4.1 0-7.4 2.7-7.4 6.1 0 1.9 1 3.6 2.7 4.7-.2 1-.8 1.9-1.6 2.6 1.6-.1 3-.7 4.1-1.6.7.2 1.4.3 2.2.3 4.1 0 7.4-2.7 7.4-6.1S16.1 5.2 12 5.2z" fill="#fff"/></svg></button>
       <button onclick="abrirTmplEmail()" class="action-btn ab-ic" title="Email" aria-label="Email"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg></button>
     </div>
 
@@ -9726,7 +9748,8 @@ function lerContactosExtra(prefix){
     const parentesco=row.querySelector('.pessoa-parentesco').value.trim();
     const tel=row.querySelector('.pessoa-tel').value.trim();
     const email=row.querySelector('.pessoa-email').value.trim();
-    if(nome||tel||email)pessoas.push({nome,parentesco,tel,email});
+    const tratamento=tratLer(row.querySelector('.pessoa-trat')),alcunha=(row.querySelector('.pessoa-alcunha')?.value||'').trim();
+    if(nome||tel||email){const o={nome,parentesco,tel,email};if(tratamento)o.tratamento=tratamento;if(alcunha)o.alcunha=alcunha;pessoas.push(o);}
   });
   document.querySelectorAll('#'+prefix+'-telefones-list .telefone-row').forEach(row=>{
     const tel=row.querySelector('.telefone-tel').value.trim();
@@ -9762,10 +9785,12 @@ function adicionarEmailRow(prefix){
 }
 function renderPessoaRow(p,a){
   return `<div class="pessoa-row" style="display:flex;gap:6px;margin-bottom:6px;align-items:center;flex-wrap:wrap;">
+    ${tratSelectHTML('pessoa-trat','',p.tratamento)}
     <input class="finput pessoa-nome" placeholder="Nome" value="${(p.nome||'').replace(/"/g,'&quot;')}" style="flex:1;min-width:100px;margin-bottom:0;font-size:12px;">
     <input class="finput pessoa-parentesco" placeholder="Parentesco" value="${(p.parentesco||'').replace(/"/g,'&quot;')}" style="width:100px;flex-shrink:0;margin-bottom:0;font-size:12px;">
     <input class="finput pessoa-tel" placeholder="Telemóvel" value="${(p.tel||'').replace(/"/g,'&quot;')}" style="width:110px;flex-shrink:0;margin-bottom:0;font-size:12px;">
     <input class="finput pessoa-email" type="email" placeholder="Email" value="${(p.email||'').replace(/"/g,'&quot;')}" style="flex:1;min-width:140px;margin-bottom:0;font-size:12px;">
+    <input class="finput pessoa-alcunha" placeholder="Alcunha (como tratar)" value="${(p.alcunha||'').replace(/"/g,'&quot;')}" style="width:150px;flex-shrink:0;margin-bottom:0;font-size:12px;">
     ${a?`<label style="display:flex;align-items:center;gap:4px;font-size:11px;color:#888;flex-shrink:0;">🎂${anivInputHTML('pessoa-aniv',a===true?null:a,'width:135px;')}</label>`:''}
     <button type="button" onclick="this.parentElement.remove()" style="background:none;border:none;color:#c0392b;cursor:pointer;font-size:18px;flex-shrink:0;line-height:1;">✕</button>
   </div>`;
@@ -9851,6 +9876,7 @@ function abrirEditar(id){
         <span onclick="adicionarPessoaRow()" title="Adicionar pessoa (ex: cônjuge)" style="cursor:pointer;font-size:16px;font-weight:700;color:#999;padding:0 4px;line-height:1;">+</span>
       </div>
       <input class="finput" id="ed-nome" value="${l.nome||''}">
+      <div style="display:flex;gap:6px;align-items:center;margin:-2px 0 6px;">${tratSelectHTML('','ed-trat',tratLead(l))}<input class="finput" id="ed-alcunha" placeholder="Alcunha (como tratar, ex.: Marisa)" value="${alcLead(l).replace(/"/g,'&quot;')}" style="flex:1;margin-bottom:0;font-size:12px;"></div>
       ${anivLeadVendida(l)?`<label style="display:flex;align-items:center;gap:6px;font-size:12px;color:#888;margin:-2px 0 6px;">🎂 Aniversário${anivInputHTML('',anivAcharPorNome(l,l.nome),'width:150px;').replace('class="finput ','id="ed-aniv-cliente" class="finput ')}</label>`:''}
       <div id="ed-pessoas-list">${(l.pessoas_adicionais||[]).map(p=>renderPessoaRow(p,anivLeadVendida(l)?(anivAcharPorNome(l,p.nome)||true):false)).join('')}</div>
     </div>
@@ -10000,7 +10026,10 @@ function guardarEditar(){
   const contactosAntes=contactosDaLead(l);
   const telPrincAntes=telContactoApp(l.tel),emailPrincAntes=String(l.email||'').trim().toLowerCase();
   const pessoasAntes=(l.pessoas_adicionais||[]).map(p=>String(p.nome||'').trim().toLowerCase()+'|'+telContactoApp(p.tel||'')+'|'+String(p.email||'').trim().toLowerCase());
+  const dadosCtAntes={prefixo:tratLead(l),alcunha:alcunhaContacto(tratLead(l),alcLead(l)),pessoas:pessoasNotaTexto(l)};
   l.nome=g('ed-nome').value.trim()||l.nome;
+  {if(!l.extras||typeof l.extras!=='object')l.extras={};const tr=tratLer(g('ed-trat')),al=(g('ed-alcunha')?.value||'').trim();
+   if(tr)l.extras.tratamento=tr;else delete l.extras.tratamento;if(al)l.extras.alcunha=al;else delete l.extras.alcunha;}
   l.tel=g('ed-tel').value.trim();
   const telCatSel=g('ed-tel-cat').value;
   l.tel_categoria=telCatSel==='Outro'?g('ed-tel-cat-outro').value.trim():telCatSel;
@@ -10075,13 +10104,29 @@ function guardarEditar(){
   const telRemovido=telPrincAntes&&!depois.tels.some(t=>t.slice(-9)===telPrincAntes.slice(-9))?telPrincAntes:'';
   const emailRemovido=emailPrincAntes&&!depois.emails.includes(emailPrincAntes)?emailPrincAntes:'';
   const pessoasNovas=(l.pessoas_adicionais||[]).filter(p=>(p.tel||p.email)&&!pessoasAntes.includes(String(p.nome||'').trim().toLowerCase()+'|'+telContactoApp(p.tel||'')+'|'+String(p.email||'').trim().toLowerCase()));
-  if(novosTels.length||novosEmails.length||pessoasNovas.length)pedirContactosAposEditar(l,{novosTels,novosEmails,telRemovido,emailRemovido,pessoasNovas});
+  const dados=ctDadosMudaram(l,dadosCtAntes);
+  if(novosTels.length||novosEmails.length||pessoasNovas.length||dados)pedirContactosAposEditar(l,{novosTels,novosEmails,telRemovido,emailRemovido,pessoasNovas,dados});
 }
+// Tratamento, alcunha ou pessoas relacionadas mudaram? → o que vai para o contacto (Prefixo, Alcunha e notas)
+function ctDadosMudaram(l,antes){
+  const d={prefixo:tratLead(l),alcunha:alcunhaContacto(tratLead(l),alcLead(l)),pessoas:pessoasNotaTexto(l)};
+  return (d.prefixo!==antes.prefixo||d.alcunha!==antes.alcunha||d.pessoas!==antes.pessoas)?{...d,antes}:null;
+}
+function ctDadosLinhas(d){
+  const esc=x=>String(x||'').replace(/&/g,'&amp;').replace(/</g,'&lt;');const out=[];
+  if(d.prefixo!==d.antes.prefixo)out.push('Prefixo: <b>'+(esc(d.prefixo)||'— (tirar)')+'</b>');
+  if(d.alcunha!==d.antes.alcunha)out.push('Alcunha: <b>'+(esc(d.alcunha)||'— (tirar)')+'</b>');
+  if(d.pessoas!==d.antes.pessoas)out.push('Notas: '+(d.pessoas?esc(d.pessoas).replace(/\n/g,'<br>'):'tirar as pessoas relacionadas'));
+  return out.join('<br>');
+}
+// Leads do mesmo cliente que têm contactos diferentes (para atualizar todos)
+function ctRefsCliente(l){const c=(typeof cliDoLead==='function')?cliDoLead(l.id):null;const ls=c?c.leads:[l];return [...new Set(ls.map(x=>refContacto(x)).filter(Boolean))];}
 // ─── DEPOIS DE EDITAR: contactos no telemóvel (atualizar, substituir, pessoa adicional) ──
 function pedirContactosAposEditar(l,o){
   const ref=refContacto(l),jaTinha=!ref&&jaTinhaContacto(l),semContacto=!ref&&!jaTinha;
   const temNovos=o.novosTels.length||o.novosEmails.length;
-  if(!temNovos&&!o.pessoasNovas.length)return;
+  if(semContacto)o.dados=null; // sem contacto criado: o tratamento, a alcunha e as pessoas já vão quando o contacto for criado
+  if(!temNovos&&!o.pessoasNovas.length&&!o.dados)return;
   // Cliente sem contacto criado e sem pessoas novas: ecrã normal de criar contacto
   if(semContacto&&!o.pessoasNovas.length){if(!contactoJaCriado(l))pedirCriarContacto(l);return;}
   let ov=document.getElementById('ct-ov');if(ov)ov.remove();
@@ -10105,6 +10150,13 @@ function pedirContactosAposEditar(l,o){
   }else if(temNovos&&semContacto){
     secA=`<div class="sr-lbl">CONTACTO DO CLIENTE</div><div style="font-size:12.5px;color:#555;margin-top:4px;">Este cliente ainda não tem contacto criado pela app. Depois de confirmares, abre-se o ecrã para o criar.</div>`;
   }
+  let secD='';
+  if(o.dados&&ref){secD=`<div class="sr-lbl">CONTACTO DO CLIENTE · TRATAMENTO, ALCUNHA E NOTAS</div><div class="sr-prev">${ctDadosLinhas(o.dados)}</div>
+      <label style="display:flex;gap:6px;align-items:center;font-size:13px;margin-top:6px;cursor:pointer;"><input type="checkbox" id="ct-dados" checked style="width:16px;height:16px;">Atualizar no contacto</label>`;}
+  else if(o.dados&&jaTinha){const cp=v=>`<button class="btn sm" onclick="(navigator.clipboard?navigator.clipboard.writeText(this.dataset.v):Promise.reject()).then(()=>{this.textContent='✓ Copiado';}).catch(()=>{});" data-v="${esc(v)}">Copiar</button>`;
+    secD=`<div class="sr-lbl">CONTACTO DO CLIENTE · TRATAMENTO, ALCUNHA E NOTAS</div><div style="font-size:12.5px;color:#7a4e08;background:#fff4e0;border-radius:8px;padding:.5rem .65rem;margin-top:4px;line-height:1.5;">Este contacto foi criado no iPhone (iCloud), por isso a app não o consegue alterar. Atualiza-o à mão nos Contactos:<br>${ctDadosLinhas(o.dados)}
+      <div style="margin-top:6px;display:flex;gap:6px;flex-wrap:wrap;">${o.dados.prefixo?'Prefixo '+cp(o.dados.prefixo):''} ${o.dados.alcunha?'Alcunha '+cp(o.dados.alcunha):''} ${o.dados.pessoas?'Notas '+cp(o.dados.pessoas):''}</div></div>
+      <label style="display:flex;gap:6px;align-items:center;font-size:13px;margin-top:6px;cursor:pointer;"><input type="checkbox" id="ct-dados-manual" style="width:16px;height:16px;">Já atualizei à mão</label>`;}
   const tipoEtc=nomeContactoApp(l).slice(String(l.nome||'').trim().length).trim();
   const secB=o.pessoasNovas.map((p,i)=>`<div class="sr-lbl">PESSOA ADICIONAL</div>
     <label style="display:flex;gap:6px;align-items:center;font-size:13px;margin-top:4px;cursor:pointer;"><input type="checkbox" id="ct-p-${i}" checked style="width:16px;height:16px;">Criar contacto no telemóvel</label>
@@ -10112,7 +10164,7 @@ function pedirContactosAposEditar(l,o){
     <div style="font-size:12px;color:#555;margin-top:2px;">${[p.tel?'Telefone: '+esc(p.tel):'',p.email?'Email: '+esc(p.email):''].filter(Boolean).join(' · ')}</div>`).join('');
   ov.innerHTML=`<div class="sr-box">
     <div style="font-size:15px;font-weight:700;">📇 Contactos no telemóvel</div>
-    ${secA}${secB}
+    ${secA}${secD}${secB}
     <div style="display:flex;gap:8px;margin-top:.9rem;">
       <button class="btn" style="flex:1;" onclick="document.getElementById('ct-ov').remove()">Agora não</button>
       <button class="btn" style="flex:2;background:#1a1a1a;color:#fff;border-color:#1a1a1a;" onclick="confirmarContactosAposEditar()">Confirmar</button>
@@ -10128,8 +10180,23 @@ async function confirmarContactosAposEditar(){
   const substituir=(document.querySelector('input[name="ct-modo"]:checked')||{}).value==='substituir';
   const manual=jaTinha&&g('ct-manual')&&g('ct-manual').checked;
   const pessoas=o.pessoasNovas.map((p,i)=>({p,criar:g('ct-p-'+i)&&g('ct-p-'+i).checked,nome:(g('ct-p-nome-'+i)||{}).value||''})).filter(x=>x.criar&&x.nome.trim());
+  const dadosOk=o.dados&&ref&&g('ct-dados')&&g('ct-dados').checked;
+  const dadosManual=o.dados&&jaTinha&&g('ct-dados-manual')&&g('ct-dados-manual').checked;
   g('ct-ov').remove();
   const erros=[];
+  if(dadosManual){pushNota(l,{data:dstamp(),texto:'📇 Contacto do iPhone atualizado à mão (tratamento, alcunha ou pessoas relacionadas)'});guardar(l);}
+  if(dadosOk){
+    setSyncStatus('syncing','📇 A atualizar o contacto…');
+    for(const rf of [...new Set([ref,...ctRefsCliente(l)])]){
+      try{
+        const body={action:'contactoDados',resource:rf,tel:l.tel||'',email:l.email||'',prefixo:o.dados.prefixo,alcunha:o.dados.alcunha,pessoas:o.dados.pessoas};
+        const r=await fetch(SCRIPT+'?k='+encodeURIComponent(chaveApp())+'&action=contactoDados',{method:'POST',body:JSON.stringify(body)});
+        const j=await r.json();if(!j.ok)throw new Error(j.error||(j.erro==='versao'?j.error:'o Apps Script publicado é antigo — publica a versão nova'));
+        if(!j.versao)throw new Error('o Apps Script publicado é antigo — publica a versão nova');
+      }catch(e){erros.push('o tratamento/alcunha/notas do contacto ('+erroCurto(e)+')');break;}
+    }
+    if(!erros.length){pushNota(l,{data:dstamp(),texto:'📇 Contacto atualizado no telemóvel: '+[o.dados.prefixo!==o.dados.antes.prefixo?'prefixo '+(o.dados.prefixo||'retirado'):'',o.dados.alcunha!==o.dados.antes.alcunha?'alcunha '+(o.dados.alcunha||'retirada'):'',o.dados.pessoas!==o.dados.antes.pessoas?'pessoas relacionadas nas notas':''].filter(Boolean).join(', ')});guardar(l);}
+  }
   if(manual){pushNota(l,{data:dstamp(),texto:'📇 Contacto do iPhone atualizado à mão: '+o.novosTels.concat(o.novosEmails).join(', ')});guardar(l);}
   if(atualizar){
     setSyncStatus('syncing','📇 A atualizar o contacto…');
@@ -10146,7 +10213,7 @@ async function confirmarContactosAposEditar(){
   for(const x of pessoas){
     setSyncStatus('syncing','📇 A criar o contacto de '+x.nome+'…');
     try{
-      const r=await fetch(SCRIPT+'?k='+encodeURIComponent(chaveApp())+'&action=contacto',{method:'POST',body:JSON.stringify({action:'contacto',nome:x.nome.trim(),tel:x.p.tel||'',email:x.p.email||'',nota:notaContactoApp(l)})});
+      const r=await fetch(SCRIPT+'?k='+encodeURIComponent(chaveApp())+'&action=contacto',{method:'POST',body:JSON.stringify({action:'contacto',nome:x.nome.trim(),tel:x.p.tel||'',email:x.p.email||'',nota:notaContactoBase(l),prefixo:String(x.p.tratamento||'').trim(),alcunha:alcunhaContacto(x.p.tratamento,x.p.alcunha)})});
       const txt=await r.text();let j=null;try{j=JSON.parse(txt);}catch(e){}
       if(j&&!j.ok)throw new Error(j.error||'erro desconhecido');
       pushNota(l,{data:dstamp(),texto:'📇 Contacto criado no telemóvel (pessoa adicional): '+x.nome.trim(),pessoa_ref:(j&&j.resource)||''});
@@ -10156,7 +10223,7 @@ async function confirmarContactosAposEditar(){
   }
   if(fichaId===String(l.id))renderFicha(l);
   if(erros.length){setSyncStatus('error','📇 Houve um erro nos contactos');alert('Não consegui tratar: '+erros.join('; ')+'.');}
-  else if(atualizar||pessoas.length)setSyncStatus('ok','📇 Contactos atualizados');
+  else if(atualizar||pessoas.length||dadosOk)setSyncStatus('ok','📇 Contactos atualizados');
   if(semContacto&&(o.novosTels.length||o.novosEmails.length)&&!contactoJaCriado(l))pedirCriarContacto(l);
 }
 
@@ -11552,20 +11619,26 @@ function cliResumo(lista){
     juntaT(l.tel,l.tel_categoria);listaSegura(l.telefones_adicionais).forEach(t=>t&&juntaT(t.tel,t.nota||t.categoria));
     juntaE(l.email,l.email_categoria);listaSegura(l.emails_adicionais).forEach(e=>e&&juntaE(e.email,e.nota||e.categoria));
     const emp=String(l.empresa_nome||'').trim();if(emp&&!empresas.includes(emp))empresas.push(emp);
-    const ti=((l.fecho_info||{}).titular)||{};const tn=String(ti.nome||'').trim();if(tn&&tn!==String(l.nome||'').trim()&&!empresas.includes(tn))empresas.push(tn);
-    [l.nif,ti.nif].forEach(n=>{const d=String(n||'').replace(/\D/g,'');if(d&&!nifs.includes(d))nifs.push(d);});
-    listaSegura(l.pessoas_adicionais).forEach(p=>{const n=String(p&&p.nome||'').trim();if(n&&!pessoas.some(x=>x.nome.toLowerCase()===n.toLowerCase()))pessoas.push({nome:n,sub:p.parentesco||'',tel:p.tel||'',email:p.email||''});});
+    // titular da venda: se for outra pessoa, vai para o cartão da compra (não é "Empresa"); só é Empresa se tiver NIPC ou nome de sociedade
+    const ti=((l.fecho_info||{}).titular)||{};const tn=String(ti.nome||'').trim();const tNif=String(ti.nif||'').replace(/\D/g,'');
+    const tOutro=!!tn&&tn.toLowerCase()!==String(l.nome||'').trim().toLowerCase();
+    const tEmp=tOutro&&cliEhEmpresa(tn,tNif);
+    if(tEmp&&!empresas.includes(tn))empresas.push(tn);
+    [l.nif,ti.nif].forEach(n=>{const d=String(n||'').replace(/\D/g,'');if(!d||nifs.includes(d))return;if(tOutro&&!tEmp&&d===tNif)return;nifs.push(d);});
+    listaSegura(l.pessoas_adicionais).forEach(p=>{const n=String(p&&p.nome||'').trim();if(n&&!pessoas.some(x=>x.nome.toLowerCase()===n.toLowerCase()))pessoas.push({nome:n,sub:p.parentesco||'',tel:p.tel||'',email:p.email||'',trat:p.tratamento||'',alc:p.alcunha||''});});
     anivLista(l).forEach(a=>{const n=String(a.nome||'').trim();if(n&&a.data&&!aniv.some(x=>x.nome.toLowerCase()===n.toLowerCase()))aniv.push({nome:n,data:a.data});});
     if(cliCompra(l)){const e=entregaEfetiva(l),ent=comDataEntrega(l),fi=l.fecho_info||{};
-      compras.push({id:l.id,tipo:e.tipo_entrega||fi.tipo||'',modelo:e.modelo||fi.modelo||'',matricula:e.matricula||'',kom:e.komission||'',data:ent.d||'',entregue:!!ent.entregue,especialista:e.especialista||'',gestora:e.gestora_entrega||'',desconto:cliDescTexto(fi.desconto)});}
+      compras.push({id:l.id,tipo:e.tipo_entrega||fi.tipo||'',modelo:e.modelo||fi.modelo||'',matricula:e.matricula||'',kom:e.komission||'',data:ent.d||'',entregue:!!ent.entregue,especialista:e.especialista||'',gestora:e.gestora_entrega||'',desconto:cliDescTexto(fi.desconto),titular:tOutro?tn:'',titularNif:tOutro?tNif:''});}
   });
   compras.sort((a,b)=>String(b.data).localeCompare(String(a.data)));
   const nome=(lista.find(l=>String(l.nome||'').trim())||{}).nome||'';
   const tipo=(lista.find(l=>l.tipo)||{}).tipo||'';
-  return{id:'c'+lista.map(l=>String(l.id)).sort()[0],nome,tipo,leads:lista,tels,emails,empresas,nifs,pessoas,aniv,compras,cliente:compras.length>0,ultima:cliData(lista[0])};
+  const trat=tratLead(lista.find(l=>tratLead(l))||{}),alc=alcLead(lista.find(l=>alcLead(l))||{});
+  return{id:'c'+lista.map(l=>String(l.id)).sort()[0],nome,tipo,trat,alc,leads:lista,tels,emails,empresas,nifs,pessoas,aniv,compras,cliente:compras.length>0,ultima:cliData(lista[0])};
 }
 function cliDoLead(id){return cliConstruir().find(c=>c.leads.some(l=>String(l.id)===String(id)))||null;}
-function cliPesqTexto(c){return normalizar([c.nome,...c.tels.map(t=>t.v),...c.tels.map(t=>telComparavel(t.v)),...c.emails.map(e=>e.v),...c.empresas,...c.nifs,...c.compras.map(x=>x.matricula+' '+String(x.matricula).replace(/-/g,'')+' '+x.modelo),...c.pessoas.map(p=>p.nome)].join(' ')).toLowerCase();}
+function cliEhEmpresa(nome,nif){const d=String(nif||'').replace(/\D/g,'');if(d.length===9)return /^[5689]/.test(d);return /\b(lda|limitada|s\.?\s?a\.?|unipessoal|sociedade)\b/i.test(String(nome||''));}
+function cliPesqTexto(c){return normalizar([c.nome,...c.compras.map(x=>(x.titular||'')+' '+(x.titularNif||'')),...c.tels.map(t=>t.v),...c.tels.map(t=>telComparavel(t.v)),...c.emails.map(e=>e.v),...c.empresas,...c.nifs,...c.compras.map(x=>x.matricula+' '+String(x.matricula).replace(/-/g,'')+' '+x.modelo),...c.pessoas.map(p=>p.nome)].join(' ')).toLowerCase();}
 function cliSetFiltro(f){_cliFiltro=f;_cliMax=150;renderClientes();}
 function cliSetPesq(v){_cliPesq=v;_cliMax=150;renderClientes(true);}
 function renderClientes(soLista){
@@ -11613,15 +11686,18 @@ function abrirCliente(cid){
   c.empresas.forEach(e=>h+=linha('Empresa',cp(e)));
   c.nifs.forEach(n=>h+=linha('NIF/NIPC',cp(n)));
   if(c.aniv.length){h+=tit('ANIVERSÁRIOS');c.aniv.forEach(a=>h+=linha(esc(a.nome),cp(fmtDiaPt(a.data))));}
-  h+=tit('PESSOAS RELACIONADAS');c.pessoas.forEach(p=>h+=linha(esc(p.nome)+(p.sub?' <span style="color:#aaa;">('+esc(p.sub)+')</span>':''),[p.tel&&cp(p.tel),p.email&&cp(p.email)].filter(Boolean).join('<br>')||'—'));
+  h+=`<div style="display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #f0eee9;padding:5px 0;font-size:13px;"><span style="color:#888;">Tratamento</span><span>${c.trat||c.alc?esc(nomeComTrat(c.trat,c.alc?'· trata por '+c.alc:'').replace(/^· /,'')):'<span style="color:#bbb;">—</span>'} <span onclick="const f=document.getElementById('cli-trat-form');f.style.display=f.style.display==='none'?'flex':'none';" style="cursor:pointer;margin-left:6px;" title="Editar tratamento">✏️</span></span></div>
+  <div id="cli-trat-form" style="display:none;gap:6px;align-items:center;margin:6px 0;">${tratSelectHTML('','cli-trat',c.trat)}<input class="finput" id="cli-alc" placeholder="Alcunha (como tratar)" value="${esc(c.alc)}" style="flex:1;margin:0;font-size:12px;"><button class="btn primary sm" onclick="cliGuardarTrat('${c.id}')">Guardar</button></div>`;
+  h+=tit('PESSOAS RELACIONADAS');c.pessoas.forEach(p=>h+=linha(esc(nomeComTrat(p.trat,p.nome))+(p.sub?' <span style="color:#aaa;">('+esc(p.sub)+')</span>':'')+(p.alc?' <span style="color:#aaa;">· trata por '+esc(p.alc)+'</span>':''),[p.tel&&cp(p.tel),p.email&&cp(p.email)].filter(Boolean).join('<br>')||'—'));
   if(!c.pessoas.length)h+='<div style="font-size:12px;color:#999;">Ainda não há pessoas relacionadas.</div>';
   h+=`<button class="btn sm" style="margin-top:6px;" onclick="const f=document.getElementById('cli-pes-form');f.style.display=f.style.display==='none'?'block':'none';">👥 Adicionar pessoa</button>
   <div id="cli-pes-form" style="display:none;border:1px solid #e8e6e1;border-radius:8px;padding:8px;margin-top:6px;">
     <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;">
-      <input class="finput" id="cli-pes-nome" placeholder="Nome *" style="margin:0;">
+      <div style="display:flex;gap:6px;">${tratSelectHTML('','cli-pes-trat','')}<input class="finput" id="cli-pes-nome" placeholder="Nome *" style="margin:0;flex:1;"></div>
       <input class="finput" id="cli-pes-rel" list="cli-pes-rels" placeholder="Relação (ex.: mulher, sócio)" style="margin:0;">
       <input class="finput" id="cli-pes-tel" placeholder="Telemóvel" inputmode="tel" style="margin:0;">
       <input class="finput" id="cli-pes-email" placeholder="Email" inputmode="email" style="margin:0;">
+      <input class="finput" id="cli-pes-alc" placeholder="Alcunha (como tratar)" style="margin:0;">
     </div>
     <datalist id="cli-pes-rels">${['Marido','Mulher','Filho','Filha','Pai','Mãe','Irmão','Irmã','Sócio','Sócia','Colega de trabalho','Amigo','Amiga','Contabilista','Secretária'].map(x=>'<option value="'+x+'">').join('')}</datalist>
     <div id="cli-pes-msg" style="font-size:12px;color:#b00020;min-height:14px;margin-top:4px;"></div>
@@ -11631,6 +11707,7 @@ function abrirCliente(cid){
     c.compras.forEach(x=>{h+=`<div onclick="cliAbrirLead('${x.id}')" style="cursor:pointer;border:1px solid #e3efe7;background:#f6fbf8;border-radius:8px;padding:7px 9px;margin-bottom:6px;font-size:12.5px;line-height:1.5;">
       <div style="font-weight:700;">${esc([x.tipo,x.modelo].filter(Boolean).join(' · ')||'Venda')}${x.matricula?' · '+esc(x.matricula):''}</div>
       <div style="color:#555;">${x.entregue?'✅ Entregue '+fmtDataCurta(x.data):(x.data?'📅 Prevista '+fmtDataCurta(x.data):'📅 Sem data de entrega')}${x.kom?' · KOM '+esc(x.kom):''}</div>
+      ${x.titular?`<div style="color:#555;">Titular: ${esc(x.titular)}${x.titularNif?' · NIF '+esc(x.titularNif):''}</div>`:''}
       ${x.especialista||x.gestora?`<div style="color:#777;">${[x.especialista&&'Especialista: '+esc(x.especialista),x.gestora&&'Gestora: '+esc(x.gestora)].filter(Boolean).join(' · ')}</div>`:''}
       ${x.desconto?`<div style="color:#777;">Desconto: ${esc(x.desconto)}</div>`:''}
     </div>`;});}
@@ -11641,10 +11718,10 @@ function abrirCliente(cid){
   ov=document.createElement('div');ov.id='cli-ov';ov.className='sr-ov';
   ov.innerHTML=`<div class="sr-box" style="max-width:560px;max-height:88vh;overflow:auto;">
     <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;">
-      <div><div style="font-size:16px;font-weight:700;">${esc(c.nome)}</div><div style="font-size:12px;color:${c.cliente?'#1e7a4a':'#888'};font-weight:600;">${c.cliente?'Cliente':'Prospect'}${c.tipo?' · '+esc(c.tipo):''}</div></div>
+      <div><div style="font-size:16px;font-weight:700;">${esc(nomeComTrat(c.trat,c.nome))}${c.alc?' <span style="font-size:13px;font-weight:500;color:#888;">(trata por '+esc(c.alc)+')</span>':''}</div><div style="font-size:12px;color:${c.cliente?'#1e7a4a':'#888'};font-weight:600;">${c.cliente?'Cliente':'Prospect'}${c.tipo?' · '+esc(c.tipo):''}</div></div>
       <button class="btn sm" onclick="document.getElementById('cli-ov').remove()">✕</button>
     </div>
-    <div id="cli-contacto" style="display:flex;gap:8px;margin-top:10px;"><button class="btn" onclick="cliContactar('${c.id}','ligar')" title="Ligar" aria-label="Ligar" style="flex:1;display:flex;align-items:center;justify-content:center;height:40px;padding:0;"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2"/></svg></button><button class="btn" onclick="cliContactar('${c.id}','wa')" title="WhatsApp" aria-label="WhatsApp" style="flex:1;display:flex;align-items:center;justify-content:center;height:40px;padding:0;"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 21l1.6-4.4A8.5 8.5 0 1 1 8 20z"/><path d="M9 9.5c.3 1.6 1.9 3.6 4 4.4l1.2-1.1 1.8.8c0 .9-.7 1.7-1.6 1.7-2.8-.2-6.2-3.6-6.4-6.4 0-.9.8-1.6 1.7-1.6l.8 1.8z"/></svg></button><button class="btn" onclick="cliContactar('${c.id}','sms')" title="SMS" aria-label="SMS" style="flex:1;display:flex;align-items:center;justify-content:center;height:40px;padding:0;"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4.5c-4.97 0-9 3.25-9 7.25 0 2.14 1.15 4.06 2.98 5.39-.2 1.17-.8 2.24-1.73 3.11 1.83-.06 3.46-.68 4.68-1.64.98.26 2.01.39 3.07.39 4.97 0 9-3.25 9-7.25S16.97 4.5 12 4.5z"/></svg></button><button class="btn" onclick="cliContactar('${c.id}','email')" title="Email" aria-label="Email" style="flex:1;display:flex;align-items:center;justify-content:center;height:40px;padding:0;"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg></button></div>
+    <div id="cli-contacto" style="display:flex;gap:8px;margin-top:10px;"><button class="btn" onclick="cliContactar('${c.id}','ligar')" title="Ligar" aria-label="Ligar" style="flex:1;display:flex;align-items:center;justify-content:center;height:40px;padding:0;"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2"/></svg></button><button class="btn" onclick="cliContactar('${c.id}','wa')" title="WhatsApp" aria-label="WhatsApp" style="flex:1;display:flex;align-items:center;justify-content:center;height:40px;padding:0;"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 21l1.6-4.4A8.5 8.5 0 1 1 8 20z"/><path d="M9 9.5c.3 1.6 1.9 3.6 4 4.4l1.2-1.1 1.8.8c0 .9-.7 1.7-1.6 1.7-2.8-.2-6.2-3.6-6.4-6.4 0-.9.8-1.6 1.7-1.6l.8 1.8z"/></svg></button><button class="btn" onclick="cliContactar('${c.id}','sms')" title="SMS" aria-label="SMS" style="flex:1;display:flex;align-items:center;justify-content:center;height:40px;padding:0;"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><rect width="24" height="24" rx="5.5" fill="#34c759"/><path d="M12 5.2c-4.1 0-7.4 2.7-7.4 6.1 0 1.9 1 3.6 2.7 4.7-.2 1-.8 1.9-1.6 2.6 1.6-.1 3-.7 4.1-1.6.7.2 1.4.3 2.2.3 4.1 0 7.4-2.7 7.4-6.1S16.1 5.2 12 5.2z" fill="#fff"/></svg></button><button class="btn" onclick="cliContactar('${c.id}','email')" title="Email" aria-label="Email" style="flex:1;display:flex;align-items:center;justify-content:center;height:40px;padding:0;"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg></button></div>
     <button class="btn full" style="margin-top:10px;border-color:#7a4aaa;color:#7a4aaa;font-weight:600;" onclick="cliNovaLead('${c.id}')">➕ Nova lead para este cliente</button>
     ${h}
   </div>`;
@@ -11659,9 +11736,24 @@ function cliAdicionarPessoa(cid){
   const msg=document.getElementById('cli-pes-msg');
   if(!nome){if(msg)msg.textContent='Falta o nome.';return;}
   const l=c.leads.slice().sort((a,b)=>String(cliData(b)||'').localeCompare(String(cliData(a)||'')))[0];
-  l.pessoas_adicionais=listaSegura(l.pessoas_adicionais).concat([{nome,parentesco:rel,tel,email}]);
-  pushNota(l,{data:dstamp(),texto:'👥 Pessoa relacionada adicionada: '+nome+(rel?' ('+rel+')':'')+([tel,email].filter(Boolean).length?' · '+[tel,email].filter(Boolean).join(' · '):'')});
+  const tratamento=tratLer(document.getElementById('cli-pes-trat')),alcunha=v('cli-pes-alc');
+  const antes={prefixo:tratLead(l),alcunha:alcunhaContacto(tratLead(l),alcLead(l)),pessoas:pessoasNotaTexto(l)};
+  const pn={nome,parentesco:rel,tel,email};if(tratamento)pn.tratamento=tratamento;if(alcunha)pn.alcunha=alcunha;
+  l.pessoas_adicionais=listaSegura(l.pessoas_adicionais).concat([pn]);
+  pushNota(l,{data:dstamp(),texto:'👥 Pessoa relacionada adicionada: '+nomeComTrat(tratamento,nome)+(rel?' ('+rel+')':'')+([tel,email].filter(Boolean).length?' · '+[tel,email].filter(Boolean).join(' · '):'')});
   guardar(l);renderAtual();abrirCliente(cid);
+  pedirContactosAposEditar(l,{novosTels:[],novosEmails:[],telRemovido:'',emailRemovido:'',pessoasNovas:(tel||email)?[pn]:[],dados:ctDadosMudaram(l,antes)});
+}
+// Tratamento e alcunha do cliente: ficam em todas as leads dele; depois pergunta se atualiza o contacto
+function cliGuardarTrat(cid){
+  const c=cliConstruir().find(x=>x.id===cid);if(!c||!c.leads.length)return;
+  const tr=tratLer(document.getElementById('cli-trat')),al=String(document.getElementById('cli-alc')?.value||'').trim();
+  const l=c.leads.slice().sort((a,b)=>String(cliData(b)||'').localeCompare(String(cliData(a)||'')))[0];
+  const antes={prefixo:tratLead(l),alcunha:alcunhaContacto(tratLead(l),alcLead(l)),pessoas:pessoasNotaTexto(l)};
+  c.leads.forEach(x=>{if(!x.extras||typeof x.extras!=='object')x.extras={};
+    if(tr)x.extras.tratamento=tr;else delete x.extras.tratamento;if(al)x.extras.alcunha=al;else delete x.extras.alcunha;guardar(x);});
+  renderAtual();abrirCliente(cid);
+  const d=ctDadosMudaram(l,antes);if(d)pedirContactosAposEditar(l,{novosTels:[],novosEmails:[],telRemovido:'',emailRemovido:'',pessoasNovas:[],dados:d});
 }
 // Contacto direto a partir da ficha do cliente: usa a lead mais recente do cliente (contactos e idioma dela)
 function cliContactar(cid,canal){
